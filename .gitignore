@@ -1,0 +1,9 @@
+node_modules/
+session/
+xmd/subbots_sessions/
+xmd/subbots_chatdata/
+*.db
+*.sqlite
+*.log
+.env
+npm-debug.log*
