@@ -974,7 +974,7 @@ function loadCommandPlugins() {
     }
     // This release runs exactly one WhatsApp account per deployment.
     // Hide legacy multi-account commands so users cannot invoke dead sub-bot handlers.
-    const disabledCommands = new Set(['deploy', 'subbots', 'stopbot', 'mybots', 'listbots', 'activebots']);
+    const disabledCommands = new Set(['deploy', 'subbots', 'stopbot', 'mybots', 'listbots', 'activebots', 'viewonce', 'vo', 'viewonceset']);
     for (let i = commands.length - 1; i >= 0; i--) {
         const command = commands[i];
         const names = [command?.pattern, ...(Array.isArray(command?.aliases) ? command.aliases : [])]
