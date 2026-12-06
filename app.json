@@ -16,7 +16,7 @@
   ],
   "website": "https://github.com/xmdloft23/LOFT-QUANTUM",
   "repository": "https://github.com/xmdloft23/xmd-bot.git",
-  "logo": "https://github.com/xmdloft23/LOFT-QUANTUM",
+  "logo": "https://files.catbox.moe/d4nl2o.jpg",
   "success_url": "/health",
   "env": {
     "OWNER_NUMBER": {
