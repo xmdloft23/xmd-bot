@@ -9,4 +9,5 @@ test('LOFT BAILEY exposes AIRich and its helper toolkit', () => {
   assert.equal(typeof rich.richSupported, 'function');
   assert.ok(rich.Button);
   assert.ok(rich.Carousel);
+  assert.equal(rich.richSupported(), true);
 });
