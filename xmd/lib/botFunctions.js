@@ -327,7 +327,7 @@ async function loadSession() {
             if (/^H4s/.test(payload)) {
                 sessionValue = payload;
             } else {
-                const serviceUrl = String(process.env.SESSION_SERVICE_URL || '').trim().replace(/\\/+$/, '');
+                const serviceUrl = String(process.env.SESSION_SERVICE_URL || '').trim().replace(/\/+$/, '');
                 if (!serviceUrl) {
                     throw new Error('SESSION_SERVICE_URL is required when SESSION_ID is a short LOFT MODE ID');
                 }
