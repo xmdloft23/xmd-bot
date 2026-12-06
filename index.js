@@ -234,7 +234,7 @@ async function loadBotSettings() {
         botSettings = {
             prefix: ".",
             author: "LOFT-XMD",
-            url: "./xmd/public/bot-image.jpg",
+            url: process.env.BOT_URL || XMD.BOT_IMAGE,
             gurl: XMD.GURL,
             timezone: "Africa/Nairobi",
             botname: "LOFT-XMD",
