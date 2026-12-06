@@ -1000,7 +1000,7 @@ const sessionDir = path.join(__dirname, "session");
 
 BwmLogger._lastSpinnerMsg = 'Starting web server...';
 BwmLogger.startSpinner('Loading WhatsApp session...');
-loadSession().catch(() => { });
+// Session loading is awaited inside startLoft() to prevent a startup race.
 
 let store;
 let reconnectAttempts = 0;
@@ -1108,6 +1108,7 @@ function loadCommandPlugins() {
 
 async function startLoft() {
     try {
+        await loadSession();
         await loadBotSettings();
 
         const { version, isLatest } = await fetchLatestBaileysVersion();
