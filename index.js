@@ -852,23 +852,8 @@ if (!fs.existsSync(publicDir)) {
     fs.mkdirSync(publicDir, { recursive: true });
 }
 
-const pairGuard = require('./xmd/pairGuard');
-pairGuard.logStartupWarning();
-app.use(pairGuard.lockPublicPages);          // with PAIR_KEY set the public pages show a notice instead
-app.use(express.static("xmd/public"));
+app.use(express.static(publicDir));
 app.use(express.json());
-// CORS: open while PAIR_KEY is empty (public page mode). With PAIR_KEY set the website calls this
-// server from its backend, so browsers get no CORS access unless ALLOWED_ORIGIN is set.
-app.use('/xmd', (req, res, next) => {
-    const origin = process.env.ALLOWED_ORIGIN || (pairGuard.isLocked() ? '' : '*');
-    if (origin) {
-        res.set('Access-Control-Allow-Origin', origin);
-        res.set('Access-Control-Allow-Headers', 'Content-Type, X-Pair-Key');
-        res.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    }
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
-    next();
-});
 app.get("/", (req, res) => res.sendFile(__dirname + "/xmd/public/index.html"));
 app.get("/health", (req, res) => res.json({ ok: true }));   // for uptime monitors
 
@@ -973,8 +958,7 @@ async function requestPairing(sock, state) {
 }
 // ============ END PAIRING CODE LOGIN ============
 
-// Registers every command (quantum/*.js). Customer bots (sub-bots) look commands up in this registry, so it must be
-// loaded even when the owner bot is not running (Heroku hosting-only mode). Safe to call twice: it runs once.
+// Register the command plugins for this single bot instance. Safe to call twice: it runs once.
 function loadCommandPlugins() {
     if (global.__loftPlugins) return global.__loftPlugins;
     let ok = 0, fail = 0;
@@ -3005,10 +2989,6 @@ async function startLoft() {
                         console.log('[LOFT-XMD] Auto connect setup error:', e?.message || e);
                     }
                 }, 8000);
-
-                initializeAllSubBots(botSettings).catch(err => {
-                    console.error('Failed to initialize sub-bots:', err.message);
-                });
 
                 setTimeout(async () => {
                     try {
