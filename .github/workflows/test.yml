@@ -16,6 +16,6 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --ignore-scripts
+        run: npm install
       - name: Run syntax checks and tests
         run: npm test
