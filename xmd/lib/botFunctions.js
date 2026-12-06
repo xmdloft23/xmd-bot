@@ -309,78 +309,78 @@ function formatBytes(bytes) {
 
 async function loadSession() {
     try {
-        if (!session || typeof session !== 'string') {
+        let sessionValue = typeof session === 'string' ? session.trim() : '';
+        if (!sessionValue) {
             if (fs.existsSync(sessionPath)) {
-                const _L = require('../logger');
-                _L.stopSpinner('Session loaded successfully');
+                require('../logger').stopSpinner('Session loaded successfully');
                 return;
             }
-            // No SESSION set: the bot will link with a pairing code instead.
-            const _LP = require('../logger');
-            _LP.stopSpinner('No SESSION set - pairing code login will be used');
+            require('../logger').stopSpinner('No SESSION_ID configured');
             return;
         }
 
-        if (fs.existsSync(sessionPath)) {
-            fs.unlinkSync(sessionPath);
+        // LOFT MODE supports both inline sessions (Loft~H4s...) and short IDs
+        // (Loft~<id>) stored by the session service.
+        const sessionPrefix = String(process.env.SESSION_PREFIX || 'Loft~');
+        if (sessionValue.startsWith(sessionPrefix)) {
+            const payload = sessionValue.slice(sessionPrefix.length);
+            if (/^H4s/.test(payload)) {
+                sessionValue = payload;
+            } else {
+                const serviceUrl = String(process.env.SESSION_SERVICE_URL || '').trim().replace(/\\/+$/, '');
+                if (!serviceUrl) {
+                    throw new Error('SESSION_SERVICE_URL is required when SESSION_ID is a short LOFT MODE ID');
+                }
+                if (!/^[a-zA-Z0-9_-]{6,64}$/.test(payload)) {
+                    throw new Error('Invalid LOFT MODE session ID');
+                }
+                const response = await axios.get(serviceUrl + '/session/' + encodeURIComponent(payload), {
+                    timeout: 15000,
+                    responseType: 'text',
+                    transformResponse: [(data) => data]
+                });
+                if (typeof response.data !== 'string' || !response.data.startsWith(sessionPrefix)) {
+                    throw new Error('Session service returned an invalid session');
+                }
+                const fetched = response.data.slice(sessionPrefix.length);
+                if (!/^H4s/.test(fetched)) throw new Error('Session service returned an unsupported session format');
+                sessionValue = fetched;
+            }
         }
 
         let b64data;
-        
-        // New XMD format (starts with XMD, no prefix)
-        if (session.startsWith('XMDI')) {
-            // XMDI format: replace XMDI with H4sI
-            b64data = 'H4sI' + session.slice(4);
-        }
-        else if (session.startsWith('XMDs')) {
-            // XMDs format: treat 's' as typo for 'I', replace XMDs with H4sI  
-            b64data = 'H4sI' + session.slice(4);
-        }
-        else if (session.startsWith('XMD')) {
-            // XMD format: replace XMD with H4s
-            b64data = 'H4s' + session.slice(3);
-        }
-        // Old format with BWM-XMD;;; prefix
-        else if (session.includes(';;;')) {
-            const [header, data] = session.split(';;;');
-            if (header !== "BWM-XMD" || !data) {
-                throw new Error("❌ Invalid session format");
-            }
+        if (sessionValue.startsWith('XMDI') || sessionValue.startsWith('XMDs')) {
+            b64data = 'H4sI' + sessionValue.slice(4);
+        } else if (sessionValue.startsWith('XMD')) {
+            b64data = 'H4s' + sessionValue.slice(3);
+        } else if (sessionValue.startsWith('H4s')) {
+            b64data = sessionValue;
+        } else if (sessionValue.includes(';;;')) {
+            const [header, data] = sessionValue.split(';;;');
+            if (header !== 'BWM-XMD' || !data) throw new Error('Invalid legacy session format');
             b64data = data.replace('...', '');
-        }
-        else {
-            throw new Error("❌ Invalid session format. Use XMD... or BWM-XMD;;;...");
-        }
-
-        const compressedData = Buffer.from(b64data, 'base64');
-        const decompressedData = zlib.gunzipSync(compressedData);
-
-        if (!fs.existsSync(sessionDir)) {
-            fs.mkdirSync(sessionDir, { recursive: true });
+        } else {
+            throw new Error('Unsupported session format. Use a LOFT MODE session ID or XMD session.');
         }
 
-        fs.writeFileSync(sessionPath, decompressedData, "utf8");
-        const _L2 = require('../logger');
-        _L2.stopSpinner('Session loaded successfully');
+        const decompressedData = zlib.gunzipSync(Buffer.from(b64data, 'base64'));
+        const creds = JSON.parse(decompressedData.toString('utf8'));
+        if (!creds || typeof creds !== 'object' || !creds.noiseKey || !creds.signedIdentityKey) {
+            throw new Error('Session credentials are incomplete or invalid');
+        }
 
+        fs.mkdirSync(sessionDir, { recursive: true });
+        const tempPath = sessionPath + '.tmp';
+        fs.writeFileSync(tempPath, JSON.stringify(creds), { mode: 0o600 });
+        fs.renameSync(tempPath, sessionPath);
+        require('../logger').stopSpinner('LOFT MODE session loaded successfully');
     } catch (e) {
-        const _L3 = require('../logger');
-        const chalk = require('chalk');
-        _L3.stopSpinner();
-        _L3._autoResume = false;
-        const red = chalk.hex('#FF3131');
-        const yellow = chalk.hex('#FFFF33');
-        const cyan = chalk.hex('#00FFFF');
-        console.log('');
-        console.log(red.bold(' ✖ SESSION ERROR'));
-        console.log(red('   ' + e.message));
-        console.log('');
-        console.log(yellow(' Get session from:'));
-        console.log('');
-        console.log(cyan.bold.underline(' https://main.bwmxmd.co.ke/scan'));
-        console.log('');
-        console.log(yellow(' Web server will continue running. Set SESSION env var and restart.'));
-        console.log('');
+        try { fs.unlinkSync(sessionPath + '.tmp'); } catch (_) {}
+        const logger = require('../logger');
+        logger.stopSpinner();
+        logger._autoResume = false;
+        console.error('[SESSION] ' + (e?.message || 'Could not load session'));
+        console.error('[SESSION] Check SESSION_ID and SESSION_SERVICE_URL environment variables.');
     }
 }
 
