@@ -313,10 +313,10 @@ async function loadSession() {
         if (!sessionValue) {
             if (fs.existsSync(sessionPath)) {
                 require('../logger').stopSpinner('Session loaded successfully');
-                return;
+                return true;
             }
             require('../logger').stopSpinner('No SESSION_ID configured');
-            return;
+            return false;
         }
 
         // LOFT MODE supports both inline sessions (Loft~H4s...) and short IDs
@@ -374,6 +374,7 @@ async function loadSession() {
         fs.writeFileSync(tempPath, JSON.stringify(creds), { mode: 0o600 });
         fs.renameSync(tempPath, sessionPath);
         require('../logger').stopSpinner('LOFT MODE session loaded successfully');
+        return true;
     } catch (e) {
         try { fs.unlinkSync(sessionPath + '.tmp'); } catch (_) {}
         const logger = require('../logger');
@@ -381,6 +382,7 @@ async function loadSession() {
         logger._autoResume = false;
         console.error('[SESSION] ' + (e?.message || 'Could not load session'));
         console.error('[SESSION] Check SESSION_ID and SESSION_SERVICE_URL environment variables.');
+        return false;
     }
 }
 
