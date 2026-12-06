@@ -305,7 +305,7 @@ const formatSize = (bytes) => {
 
 loft({
   pattern: "test",
-  aliases: ["botstatus", "alive"],
+  aliases: ["botstatus", "alive", "status"],
   description: "Display bot system information",
   category: "System",
   filename: __filename

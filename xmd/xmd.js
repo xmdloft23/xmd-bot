@@ -1,5 +1,5 @@
 require('dotenv').config({ path: './config.env' });
-const BOT_NAME = process.env.BOT_NAME || 'LOFT-XMD';
+const BOT_NAME = process.env.BOT_NAME || 'LOFT XMD';
 
 const XMD = {
     DEV_NUMBERS: (process.env.OWNER_NUMBER || '').split(',').map(n => n.replace(/\D/g, '')).filter(Boolean),
@@ -54,28 +54,28 @@ const XMD = {
         '120363412381743329@newsletter'
     ],
     NEWSLETTER_NAME: BOT_NAME,
-    GURL: process.env.GURL || 'https://github.com/xmdloft23/Bot-master',
+    GURL: process.env.GURL || 'https://github.com/xmdloft23/LOFT-QUANTUM',
     CHANNEL_URL: process.env.CHANNEL_URL || 'https://whatsapp.com/channel/0029VbAuCjELtOj5n8Lv9h3d',
     GROUP_URL: process.env.GROUP_URL || 'https://chat.whatsapp.com/IuA7cyj01NVA1vRds9EtKu',
     GROUP_INVITE_CODE: process.env.GROUP_INVITE_CODE || 'IuA7cyj01NVA1vRds9EtKu',
-    WEB: process.env.WEB || 'github.com/xmdloft23/Bot-master',
+    WEB: process.env.WEB || 'github.com/xmdloft23/LOFT-QUANTUM',
     SESSION_SCANNER: (number) => `https://pair.bwmxmd.co.ke/code?number=${number}`,
-    GITHUB_REPO_API: 'https://api.github.com/repos/xmdloft23/Bot-master',
+    GITHUB_REPO_API: 'https://api.github.com/repos/xmdloft23/LOFT-QUANTUM',
     GITHUB_REMOTE_CMDS: 'https://api.github.com/repos/keithghost/REMOTE/contents/Cmds',
     NCS_RANDOM: 'https://ncs.bwmxmd.online/random',
     LANGCODE_JSON: 'https://raw.githubusercontent.com/Ibrahimadams/INFO/refs/heads/main/langcode.json',
-    CATBOX_IMG: 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg',
+    CATBOX_IMG: 'https://files.catbox.moe/d4nl2o.jpg',
     UGUU_UPLOAD: 'https://uguu.se/upload.php',
     CATBOX_API: 'https://catbox.moe/user/api.php',
-    DEFAULT_PP: 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg',
-    OWNER_PP: 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg',
-    BOT_IMAGE: 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg',
+    DEFAULT_PP: 'https://files.catbox.moe/d4nl2o.jpg',
+    OWNER_PP: 'https://files.catbox.moe/d4nl2o.jpg',
+    BOT_IMAGE: 'https://files.catbox.moe/d4nl2o.jpg',
     SFM_FAVICON: 'https://sfmcompile.club/favicon.ico',
     TENOR_API: (q, key) => `https://tenor.googleapis.com/v2/search?q=\( {encodeURIComponent(q)}&key= \){key}&client_key=bwm-xmd&limit=8&media_filter=gif`,
-    TENOR_API_KEY: 'AIzaSyCyouca1_KKy4W_MG1xsPzuku5oa8W358c',
+    TENOR_API_KEY: process.env.TENOR_API_KEY || '',
 
     TELEGRAM: {
-        BOT_TOKEN: '8936753106:AAGOyE1J9h25XXu_r1BM7GAfm3B_4jigtNY',
+        BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
         API: (token) => `https://api.telegram.org/bot${token}`,
         FILE: (token, filePath) => `https://api.telegram.org/file/bot\( {token}/ \){filePath}`
     },

@@ -7,3 +7,4 @@ xmd/subbots_chatdata/
 *.log
 .env
 npm-debug.log*
+config.env

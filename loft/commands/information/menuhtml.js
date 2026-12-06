@@ -128,9 +128,9 @@ async function bannerUri() {
 
 // ------------------------------------------------------------------ the HTML screen
 const CSS = String.raw`*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100vh;background:#0b141a;color:#e9edef;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+html,body{margin:0;min-height:100vh;background:#050505;color:#f5f5f5;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 .app{min-height:100vh;max-width:760px;margin:0 auto;padding-bottom:28px}
-.hero{position:relative;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;padding:34px 18px 18px;background:linear-gradient(135deg,#2d1b69,#00755f);background-size:cover;background-position:center;border-radius:0 0 22px 22px;overflow:hidden}
+.hero{position:relative;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;padding:34px 18px 18px;background:linear-gradient(135deg,#f5f5f5 0%,#777 34%,#050505 100%);background-size:cover;background-position:center;border-radius:0 0 22px 22px;overflow:hidden}
 .hero::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(11,20,26,.15) 0%,rgba(11,20,26,.9) 100%)}
 .hero>*{position:relative}
 .hi{font-size:13px;color:rgba(255,255,255,.85)}
@@ -145,12 +145,12 @@ html,body{margin:0;min-height:100vh;background:#0b141a;color:#e9edef;font-family
 .tabs::-webkit-scrollbar{display:none}
 .chip{flex:none;font:inherit;font-size:13px;color:#e9edef;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:7px 12px;cursor:pointer}
 .chip i{font-style:normal;opacity:.55;margin-left:6px;font-size:11px}
-.chip.on{background:linear-gradient(135deg,#6c5ce7,#00a884);border-color:transparent;color:#fff}
+.chip.on{background:#f5f5f5;border-color:#f5f5f5;color:#050505}
 .meta{padding:8px 18px 0;font-size:11px;color:rgba(255,255,255,.45)}
 .sec{margin:16px 14px 4px;font-size:13px;font-weight:700;color:#a29bfe}
 .sec i{font-style:normal;opacity:.5;font-weight:400;margin-left:6px}
-.row{margin:6px 14px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer;-webkit-user-select:none;user-select:none}
-.row:active{background:rgba(108,92,231,.35)}
+.row{margin:6px 14px;padding:11px 13px;border-radius:12px;background:#111;border:1px solid #333;display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.row:active{background:#262626}\nhtml.ios .row{padding:8px 10px;margin:4px 10px;border-radius:8px;gap:1px 8px}\nhtml.android .row{padding:13px 15px;margin:7px 14px;border-radius:14px}
 .rt{display:flex;align-items:center;gap:8px;min-width:0}
 .rt b{font-size:14px;color:#fff;word-break:break-all}
 .rt u{text-decoration:none;font-size:10px;color:#00d3a4;background:rgba(0,168,132,.15);border-radius:8px;padding:2px 7px;white-space:nowrap}
@@ -269,7 +269,7 @@ module.exports = {
         coin: 0
     },
     description: '📜 Full HTML menu - banner, search and every command',
-    usage: '.menuhtml [inline]',
+    usage: '.menuhtml',
     code: async (ctx) => {
         const prefix = ctx.used?.prefix || '.';
         if (!richSupported()) {
@@ -284,7 +284,7 @@ module.exports = {
             const user = ctx.sender?.pushName || ctx.sender?.name || 'User';
             const image = await bannerUri();
 
-            let cats = groupCommands(true);
+            let cats = groupCommands(false);
             const total = cats.reduce((n, c) => n + c.c.length, 0);
             if (!total) return ctx.reply('📜 No commands are loaded yet. Try again in a moment.');
 

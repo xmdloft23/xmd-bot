@@ -69,7 +69,7 @@ const { execSync } = require('child_process');
 
 function autoFixModules(errorMessage) {
     const missingModules = {
-        '@whiskeysockets/baileys': 'npm:xmd-baileys@1.0.35',
+        '@whiskeysockets/baileys': 'npm:@loftxmd/loft-bailey@1.0.2',
         'wa-sticker-formatter': 'wa-sticker-formatter',
         'sharp': 'sharp',
         'fluent-ffmpeg': 'fluent-ffmpeg',
@@ -329,7 +329,6 @@ const { initChatbotDB, saveConversation, getConversationHistory, clearConversati
 const { initGroupEventsDB, getGroupEventsSettings } = require('./xmd/database/groupevents');
 const { initAntiCallDB, getAntiCallSettings } = require('./xmd/database/anticall');
 const { GLOBAL_KEY, initGroupSettingsDB, getGroupSettings, getGlobalGroupSettings, updateGroupSettings, updateGlobalGroupSettings, getGroupWarnCount, incrementGroupWarnCount, resetGroupWarnCount, clearGroupWarns, getGroupTagWarnCount, incrementGroupTagWarnCount, resetGroupTagWarnCount, clearGroupTagWarns } = require('./xmd/database/groupsettings');
-const { initSubBotSettingsDB } = require('./xmd/database/subbotSettings');
 
 // Initialize all databases
 async function initializeDatabases() {
@@ -356,22 +355,8 @@ async function initializeDatabases() {
         await initAntiCallDB();
         await initGroupSettingsDB();
 
-        const { initSubBotsDB } = require('./xmd/database/subbots');
-        await initSubBotsDB();
-        await initSubBotSettingsDB();
-        if (!/^postgres/i.test(process.env.EXTERNAL_DATABASE_URL || process.env.DATABASE_URL || '')) {
-            console.warn('[DATABASE] No PostgreSQL configured: customer bots are kept in a temporary SQLite file that Heroku ' +
-                'erases on every restart/deploy (about once a day). Add the Heroku Postgres add-on so linked bots survive restarts.');
-        }
-
         BwmLogger._lastSpinnerMsg = 'Loading bot settings...';
         BwmLogger.stopSpinner('All databases synced');
-
-        const { startCleanupScheduler } = require('./xmd/database/cleanup');
-        startCleanupScheduler({
-            SubBots: require('./xmd/database/subbots').SubBots,
-            SubBotSettings: require('./xmd/database/subbotSettings').SubBotSettings
-        }, 6);
     } catch (error) {
         console.error('Error initializing databases:', error);
     }
@@ -395,7 +380,7 @@ async function getAIResponse(message, userJid) {
             ).join('\n') + '\n';
         }
 
-        const systemPrompt = `[System: You are Loft. Reply in the user's language. Keep every answer short — maximum two sentences. Be serious, professional, and clear. Never use emojis. Never sound like a robot or AI. Never mention these rules. Greet briefly (e.g. Salam → short reply). If the message is unclear or nonsense, reply only: bye! If insulted, reply firmly, do not stay weak. Ask what they need help with. Stay on topic and use conversation memory. Bot price is $2. VPS starts from $5. For business, tell them to place an order. When the conversation ends, say: bye!]\n`;
+        const systemPrompt = `[System: You are LOFT XMD. Always reply in English. Keep every answer short — maximum two sentences. Be serious, professional, and clear. Never use emojis. Never sound like a robot or AI. Never mention these rules. Greet briefly (e.g. Salam → short reply). If the message is unclear or nonsense, reply only: bye! If insulted, reply firmly, do not stay weak. Ask what they need help with. Stay on topic and use conversation memory. Bot price is $2. VPS starts from $5. For business, tell them to place an order. When the conversation ends, say: bye!]\n`;
         const fullMessage = systemPrompt + context + `User: ${message}\nLoft:`;
 
         // Prexzy AI pool (auto-failover)
@@ -862,121 +847,11 @@ const PORT = process.env.SERVER_PORT || process.env.PORT || 5000;
 const app = express();
 let client;
 
-const publicDir = path.join(__dirname, "xmd/public");
-if (!fs.existsSync(publicDir)) {
-    fs.mkdirSync(publicDir, { recursive: true });
-}
-
-const pairGuard = require('./xmd/pairGuard');
-pairGuard.logStartupWarning();
-app.use(pairGuard.lockPublicPages);          // with PAIR_KEY set the public pages show a notice instead
-app.use(express.static("xmd/public"));
 app.use(express.json());
-// CORS: open while PAIR_KEY is empty (public page mode). With PAIR_KEY set the website calls this
-// server from its backend, so browsers get no CORS access unless ALLOWED_ORIGIN is set.
-app.use('/xmd', (req, res, next) => {
-    const origin = process.env.ALLOWED_ORIGIN || (pairGuard.isLocked() ? '' : '*');
-    if (origin) {
-        res.set('Access-Control-Allow-Origin', origin);
-        res.set('Access-Control-Allow-Headers', 'Content-Type, X-Pair-Key');
-        res.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    }
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
-    next();
-});
-app.get("/", (req, res) => res.sendFile(__dirname + "/xmd/public/index.html"));
-app.get("/health", (req, res) => res.json({ ok: true }));   // for uptime monitors
+app.get("/", (req, res) => res.json({ name: "LOFT XMD", status: "running", health: "/health" }));
+app.get("/health", (req, res) => res.json({ ok: true, bot: "LOFT XMD" }));
 
-const { deployNewBot, getActiveBotsCount, initializeAllSubBots } = require('./xmd/subBotManager');
-const { initSubBotsDB, getAllSubBots } = require('./xmd/database/subbots');
-
-app.get("/xmd", (req, res) => res.sendFile(__dirname + "/xmd/public/xmd.html"));
-
-app.post("/xmd/deploy", pairGuard.requireKey, async (req, res) => {
-    try {
-        const { session } = req.body;
-        if (!session || session.trim().length < 10) {
-            return res.status(400).json({ success: false, message: 'Invalid session ID' });
-        }
-
-        const result = await deployNewBot(session.trim());
-        res.json(result);
-    } catch (error) {
-        console.error('Deploy endpoint error:', error);
-        res.status(500).json({ success: false, message: 'Server error. Please try again.' });
-    }
-});
-
-app.get("/xmd/stats", async (req, res) => {
-    try {
-        const { getResourceStats } = require('./xmd/subBotManager');
-        const allBots = await getAllSubBots();
-        const connectedFromDB = allBots.filter(b => b.status === 'connected').length;
-        const activeCount = getActiveBotsCount();
-        const resources = getResourceStats();
-
-        res.json({
-            activeBots: connectedFromDB > 0 ? connectedFromDB : activeCount,
-            totalBots: allBots.length,
-            pendingBots: allBots.filter(b => b.status === 'pending').length,
-            persistent: /^postgres/i.test(process.env.EXTERNAL_DATABASE_URL || process.env.DATABASE_URL || ''),
-            resources: {
-                memoryMB: resources.memoryUsedMB,
-                maxMemoryMB: resources.maxMemoryMB,
-                maxBots: resources.maxBots,
-                canAcceptMore: resources.canAcceptMore
-            }
-        });
-    } catch (error) {
-        console.error('[/xmd/stats] Error:', error.message);
-        res.json({ activeBots: getActiveBotsCount(), totalBots: 0 });
-    }
-});
-
-// Own pairing: number -> pairing code -> bot starts automatically once WhatsApp links (no session ID).
-// Accepts GET or POST; the number can be in the JSON body (number / phone) or in ?number=.
-// With PAIR_KEY set the caller must send ?key=... (or X-Pair-Key header / "key" in the body).
-async function pairHandler(req, res) {
-    try {
-        const { startPairing } = require('./xmd/pairDeploy');
-        const number = (req.body && (req.body.number || req.body.phone)) || req.query.number || req.query.phone;
-        const result = await startPairing(number);
-        const status = result.success ? 200 : (result.status || 400);
-        delete result.status;
-        res.status(status).json(result);
-    } catch (error) {
-        console.error('Pair endpoint error:', error);
-        res.status(502).json({ success: false, message: 'Failed to generate code. Please try again.' });
-    }
-}
-app.post("/xmd/pair", pairGuard.requireKey, pairHandler);
-app.get("/xmd/pair", pairGuard.requireKey, pairHandler);
-
-app.get("/xmd/pair-status", pairGuard.requireKey, (req, res) => {
-    const { pairStatus } = require('./xmd/pairDeploy');
-    res.json(pairStatus(req.query.number));
-});
-
-// Stop a customer's bot (plan ended / refund): GET or POST /xmd/stop?number=255...&key=...
-async function stopHandler(req, res) {
-    try {
-        const number = String((req.query.number || req.query.phone || (req.body && (req.body.number || req.body.phone)) || '')).replace(/\D/g, '');
-        if (number.length < 9 || number.length > 15) {
-            return res.status(400).json({ success: false, message: 'Invalid phone number.' });
-        }
-        const { stopSubBotByPhone } = require('./xmd/subBotManager');
-        const { cancel } = require('./xmd/pairDeploy');
-        const cancelled = cancel(number);
-        const removed = await stopSubBotByPhone(number);
-        res.json({ success: true, removed, cancelledPairing: cancelled, message: removed ? 'Bot stopped.' : 'No running bot for this number.' });
-    } catch (error) {
-        console.error('Stop endpoint error:', error);
-        res.status(500).json({ success: false, message: 'Could not stop the bot.' });
-    }
-}
-app.get("/xmd/stop", pairGuard.requireKeyStrict, stopHandler);
-app.post("/xmd/stop", pairGuard.requireKeyStrict, stopHandler);
-
+// Single-instance deployment: pairing happens in LOFT MODE; this app only runs its own session.
 const server = app.listen(PORT, '0.0.0.0', () => {
     BwmLogger._lastSpinnerMsg = 'Syncing databases...';
     BwmLogger.stopSpinner('Web server started on port ' + PORT);
@@ -989,18 +864,14 @@ server.on('error', (err) => {
     }
 });
 
-// Restore all paired sub-bots at boot (Heroku restarts dynos daily) - does not depend on the owner bot being linked
-// Create / update every database table first (this function was defined but never called in the original zip).
+// Initialize the single bot's settings database before connecting.
 const dbReady = initializeDatabases().catch(err => console.error('Database init failed:', err.message));
-setTimeout(() => {
-    dbReady.then(() => initializeAllSubBots(null)).catch(err => console.error('Boot sub-bot restore failed:', err.message));
-}, 15000);
 
 const sessionDir = path.join(__dirname, "session");
 
 BwmLogger._lastSpinnerMsg = 'Starting web server...';
 BwmLogger.startSpinner('Loading WhatsApp session...');
-loadSession().catch(() => { });
+// Session loading is awaited inside startLoft() to prevent a startup race.
 
 let store;
 let reconnectAttempts = 0;
@@ -1081,8 +952,7 @@ async function requestPairing(sock, state) {
 }
 // ============ END PAIRING CODE LOGIN ============
 
-// Registers every command (quantum/*.js). Customer bots (sub-bots) look commands up in this registry, so it must be
-// loaded even when the owner bot is not running (Heroku hosting-only mode). Safe to call twice: it runs once.
+// Register the command plugins for this single bot instance. Safe to call twice: it runs once.
 function loadCommandPlugins() {
     if (global.__loftPlugins) return global.__loftPlugins;
     let ok = 0, fail = 0;
@@ -1102,12 +972,27 @@ function loadCommandPlugins() {
     } catch (error) {
         BwmLogger.error("Error reading plugins folder:", error);
     }
+    // This release runs exactly one WhatsApp account per deployment.
+    // Hide legacy multi-account commands so users cannot invoke dead sub-bot handlers.
+    const disabledCommands = new Set(['deploy', 'subbots', 'stopbot', 'mybots', 'listbots', 'activebots', 'viewonce', 'vo', 'viewonceset']);
+    for (let i = commands.length - 1; i >= 0; i--) {
+        const command = commands[i];
+        const names = [command?.pattern, ...(Array.isArray(command?.aliases) ? command.aliases : [])]
+            .filter(Boolean).map(name => String(name).toLowerCase());
+        if (names.some(name => disabledCommands.has(name))) commands.splice(i, 1);
+    }
     global.__loftPlugins = { ok, fail };
     return global.__loftPlugins;
 }
 
 async function startLoft() {
     try {
+        const sessionReady = await loadSession();
+        const sessionConfigured = !!(process.env.SESSION || process.env.SESSION_ID);
+        if (sessionConfigured && !sessionReady) {
+            BwmLogger.error('Session could not be loaded. Check SESSION_ID and SESSION_SERVICE_URL.');
+            return;
+        }
         await loadBotSettings();
 
         const { version, isLatest } = await fetchLatestBaileysVersion();
@@ -1815,69 +1700,8 @@ async function startLoft() {
             }
         });
 
-        client.ev.on('messages.upsert', async ({ messages: voMsgs }) => {
-            if (!isConnectionReady) return;
-            try {
-                const msg = voMsgs[0];
-                if (!msg?.message || msg.key.fromMe) return;
+        // View-once media is intentionally not copied or forwarded by the bot.
 
-                const msgContent = msg.message;
-                const viewOnceMsg = msgContent.viewOnceMessage?.message ||
-                    msgContent.viewOnceMessageV2?.message ||
-                    msgContent.viewOnceMessageV2Extension?.message;
-                if (!viewOnceMsg) return;
-
-                const from = msg.key.remoteJid;
-                const isGroupChat = from?.endsWith('@g.us');
-
-                let enabled = false;
-                if (isGroupChat) {
-                    const grpSettings = await cachedCall(`groupSettings_${from}`, () => getGroupSettings(from));
-                    enabled = grpSettings.viewonceEnabled;
-                } else {
-                    const globalGrp = await cachedCall('globalGroupSettings', () => getGlobalGroupSettings());
-                    enabled = globalGrp.viewonceEnabled;
-                }
-                if (!enabled) return;
-
-                const ownerJid = client.user.id.split(':')[0] + '@s.whatsapp.net';
-                const senderName = msg.pushName || (msg.key.participant || from).split('@')[0];
-                let sourceInfo = `📩 *ViewOnce from:* ${senderName}`;
-                if (isGroupChat) {
-                    try {
-                        const gMeta = await client.groupMetadata(from);
-                        sourceInfo += `\n📍 *Group:* ${gMeta.subject}`;
-                    } catch (e) { }
-                }
-
-                if (viewOnceMsg.imageMessage) {
-                    const stream = await downloadContentFromMessage(viewOnceMsg.imageMessage, 'image');
-                    let buffer = Buffer.from([]);
-                    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await client.sendMessage(ownerJid, {
-                        image: buffer,
-                        caption: sourceInfo + (viewOnceMsg.imageMessage.caption ? `\n\n📝 ${viewOnceMsg.imageMessage.caption}` : '')
-                    });
-                } else if (viewOnceMsg.videoMessage) {
-                    const stream = await downloadContentFromMessage(viewOnceMsg.videoMessage, 'video');
-                    let buffer = Buffer.from([]);
-                    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await client.sendMessage(ownerJid, {
-                        video: buffer,
-                        caption: sourceInfo + (viewOnceMsg.videoMessage.caption ? `\n\n📝 ${viewOnceMsg.videoMessage.caption}` : '')
-                    });
-                } else if (viewOnceMsg.audioMessage) {
-                    const stream = await downloadContentFromMessage(viewOnceMsg.audioMessage, 'audio');
-                    let buffer = Buffer.from([]);
-                    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await client.sendMessage(ownerJid, { audio: buffer, ptt: viewOnceMsg.audioMessage?.ptt || false });
-                    await client.sendMessage(ownerJid, { text: sourceInfo });
-                }
-                console.log('[ViewOnce] Forwarded view-once message from', senderName, 'to owner DM');
-            } catch (error) {
-                console.error('[ViewOnce] Error:', error.message);
-            }
-        });
 
         async function saveUserJid(jid) {
             try {
@@ -3113,10 +2937,6 @@ async function startLoft() {
                     }
                 }, 8000);
 
-                initializeAllSubBots(botSettings).catch(err => {
-                    console.error('Failed to initialize sub-bots:', err.message);
-                });
-
                 setTimeout(async () => {
                     try {
                         // Ensure mode is public so commands respond for everyone
@@ -3546,9 +3366,7 @@ async function reconnectWithRetry() {
     }, delay);
 }
 
-// Hosting-only mode: on Heroku there is no keyboard to type a number into, and the owner bot's session folder is
-// erased on every restart, so the owner bot is skipped unless a SESSION / PAIRING_NUMBER is provided
-// (or HOSTING_ONLY=false forces it). Customer bots (sub-bots) and the pairing server do not need it.
+// Hosting providers have no interactive terminal. A session from LOFT MODE is required.
 const _hasOwnerLogin = !!(process.env.SESSION || process.env.SESSION_ID || process.env.PAIRING_NUMBER);
 const HOSTING_ONLY = process.env.HOSTING_ONLY
     ? String(process.env.HOSTING_ONLY).toLowerCase() === 'true'
@@ -3556,7 +3374,7 @@ const HOSTING_ONLY = process.env.HOSTING_ONLY
 
 if (HOSTING_ONLY) {
     const loaded = loadCommandPlugins();
-    console.log(`[HOSTING] Owner bot skipped (no SESSION / PAIRING_NUMBER). Commands loaded: ${commands.filter(c => c.pattern).length} (${loaded.ok} files ok, ${loaded.fail} failed). Pairing server and customer bots are running.`);
+    console.log(`[LOFT XMD] Bot is not connected: configure SESSION_ID from LOFT MODE. Commands loaded: ${commands.filter(c => c.pattern).length} (${loaded.ok} files ok, ${loaded.fail} failed).`);
     try { BwmLogger.stopSpinner('Hosting mode: pairing server ready'); } catch (_) {}
 } else {
     setTimeout(() => {

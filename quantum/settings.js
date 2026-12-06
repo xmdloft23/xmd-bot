@@ -945,7 +945,7 @@ async (from, client, conText) => {
       `*🍎 iPhone Mode:*\n` +
       `• Plain text only (no buttons)\n` +
       `• No carousels or contextInfo\n` +
-      `• ViewOnce media re-sent as normal\n` +
+      `• View-once media remains protected\n` +
       `• Works for all iPhone users\n\n` +
       `*🤖 Android Mode:*\n` +
       `• Full features (buttons, carousels)\n` +
@@ -970,7 +970,7 @@ async (from, client, conText) => {
         `Bot will now send iPhone-compatible messages:\n` +
         `• Plain text only\n` +
         `• No buttons or carousels\n` +
-        `• ViewOnce sent as normal media\n\n` +
+        `• View-once media is not copied\n\n` +
         `_All iPhone users can now see everything!_`
       );
     } else if (args === 'android' || args === 'full' || args === 'normal') {
