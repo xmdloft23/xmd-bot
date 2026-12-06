@@ -993,7 +993,12 @@ function loadCommandPlugins() {
 
 async function startLoft() {
     try {
-        await loadSession();
+        const sessionReady = await loadSession();
+        const sessionConfigured = !!(process.env.SESSION || process.env.SESSION_ID);
+        if (sessionConfigured && !sessionReady) {
+            BwmLogger.error('Session could not be loaded. Check SESSION_ID and SESSION_SERVICE_URL.');
+            return;
+        }
         await loadBotSettings();
 
         const { version, isLatest } = await fetchLatestBaileysVersion();
