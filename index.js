@@ -69,7 +69,7 @@ const { execSync } = require('child_process');
 
 function autoFixModules(errorMessage) {
     const missingModules = {
-        '@whiskeysockets/baileys': 'npm:xmd-baileys@1.0.35',
+        '@whiskeysockets/baileys': 'npm:@loftxmd/loft-bailey@1.0.2',
         'wa-sticker-formatter': 'wa-sticker-formatter',
         'sharp': 'sharp',
         'fluent-ffmpeg': 'fluent-ffmpeg',
