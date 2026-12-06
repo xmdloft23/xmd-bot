@@ -978,6 +978,15 @@ function loadCommandPlugins() {
     } catch (error) {
         BwmLogger.error("Error reading plugins folder:", error);
     }
+    // This release runs exactly one WhatsApp account per deployment.
+    // Hide legacy multi-account commands so users cannot invoke dead sub-bot handlers.
+    const disabledCommands = new Set(['deploy', 'subbots', 'stopbot', 'mybots', 'listbots', 'activebots']);
+    for (let i = commands.length - 1; i >= 0; i--) {
+        const command = commands[i];
+        const names = [command?.pattern, ...(Array.isArray(command?.aliases) ? command.aliases : [])]
+            .filter(Boolean).map(name => String(name).toLowerCase());
+        if (names.some(name => disabledCommands.has(name))) commands.splice(i, 1);
+    }
     global.__loftPlugins = { ok, fail };
     return global.__loftPlugins;
 }
