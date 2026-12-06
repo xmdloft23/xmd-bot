@@ -23,8 +23,16 @@ The default session prefix is `Loft~`. Set `SESSION_PREFIX` only if you changed 
 
 ## Deploy on Heroku
 
-1. Create a Heroku app and connect this private repository.
-2. In **Settings → Config Vars**, add:
+[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://dashboard.heroku.com/new?template=https://github.com/xmdloft23/xmd-bot)
+
+1. Open the **Deploy on Heroku** button above. Heroku reads `app.json` and opens the app-creation form.
+2. Enter your own `SESSION_ID`, choose `DEVICE_MODE` by entering `Android` or `iPhone`, and fill in the other required values shown by Heroku.
+3. Each user must use their own WhatsApp session ID; never share it or commit it to GitHub.
+4. If your session ID is a short `Loft~...` value, enter the deployed LOFT MODE base URL as `SESSION_SERVICE_URL`.
+5. Review the app name and click **Deploy app**. Heroku builds a separate app for that user.
+6. After deployment, the success redirect returns to the LOFT-QUANTUM portal instead of displaying the bot's JSON health response.
+
+For manual setup, open **Settings → Config Vars** and add:
 
 | Variable | Required | Description |
 |---|---:|---|
@@ -40,8 +48,7 @@ The default session prefix is `Loft~`. Set `SESSION_PREFIX` only if you changed 
 | `TELEGRAM_BOT_TOKEN` | No | Optional Telegram integration |
 | `DATABASE_URL` | No | PostgreSQL URL for persistent bot settings |
 
-3. Deploy the `main` branch.
-4. Open `https://YOUR-APP.herokuapp.com/health`; a healthy app responds with `{"ok":true}`.
+7. Wait for the build and dyno startup to finish. To check the service manually, open `https://YOUR-APP.herokuapp.com/health`; a healthy app responds with `{"ok":true}`.
 
 For persistent settings on Heroku, attach a PostgreSQL add-on and ensure `DATABASE_URL` is available to the app.
 
