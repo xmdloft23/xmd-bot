@@ -3,8 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const ignored = new Set(['.git', 'node_modules', 'session', 'database', 'subbots_sessions', 'subbots_chatdata']);
-const roots = ['.', 'quantum', 'loft', 'xmd', 'tools'];
+const ignored = new Set(['.git', 'node_modules', 'session', 'subbots_sessions', 'subbots_chatdata']);
 const found = new Set();
 
 function walk(dir) {
