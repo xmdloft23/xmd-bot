@@ -72,10 +72,10 @@ const XMD = {
     BOT_IMAGE: 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg',
     SFM_FAVICON: 'https://sfmcompile.club/favicon.ico',
     TENOR_API: (q, key) => `https://tenor.googleapis.com/v2/search?q=\( {encodeURIComponent(q)}&key= \){key}&client_key=bwm-xmd&limit=8&media_filter=gif`,
-    TENOR_API_KEY: 'AIzaSyCyouca1_KKy4W_MG1xsPzuku5oa8W358c',
+    TENOR_API_KEY: process.env.TENOR_API_KEY || '',
 
     TELEGRAM: {
-        BOT_TOKEN: '8936753106:AAGOyE1J9h25XXu_r1BM7GAfm3B_4jigtNY',
+        BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
         API: (token) => `https://api.telegram.org/bot${token}`,
         FILE: (token, filePath) => `https://api.telegram.org/file/bot\( {token}/ \){filePath}`
     },
