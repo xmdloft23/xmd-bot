@@ -397,7 +397,7 @@ loft({
       const caption = quoted.imageMessage.caption || "";
       const filePath = await client.downloadAndSaveMediaMessage(quoted.imageMessage);
       try { await client.sendMessage(from, { image: { url: filePath }, caption }, sendOptions); }
-      finally { try { fs.unlink(filePath); } catch (_) {} }
+      finally { await fs.unlink(filePath).catch(() => {}); }
       return reply("Image retrieved.");
     }
 
