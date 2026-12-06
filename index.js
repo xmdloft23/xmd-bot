@@ -1701,69 +1701,8 @@ async function startLoft() {
             }
         });
 
-        client.ev.on('messages.upsert', async ({ messages: voMsgs }) => {
-            if (!isConnectionReady) return;
-            try {
-                const msg = voMsgs[0];
-                if (!msg?.message || msg.key.fromMe) return;
+        // View-once media is intentionally not copied or forwarded by the bot.
 
-                const msgContent = msg.message;
-                const viewOnceMsg = msgContent.viewOnceMessage?.message ||
-                    msgContent.viewOnceMessageV2?.message ||
-                    msgContent.viewOnceMessageV2Extension?.message;
-                if (!viewOnceMsg) return;
-
-                const from = msg.key.remoteJid;
-                const isGroupChat = from?.endsWith('@g.us');
-
-                let enabled = false;
-                if (isGroupChat) {
-                    const grpSettings = await cachedCall(`groupSettings_${from}`, () => getGroupSettings(from));
-                    enabled = grpSettings.viewonceEnabled;
-                } else {
-                    const globalGrp = await cachedCall('globalGroupSettings', () => getGlobalGroupSettings());
-                    enabled = globalGrp.viewonceEnabled;
-                }
-                if (!enabled) return;
-
-                const ownerJid = client.user.id.split(':')[0] + '@s.whatsapp.net';
-                const senderName = msg.pushName || (msg.key.participant || from).split('@')[0];
-                let sourceInfo = `📩 *ViewOnce from:* ${senderName}`;
-                if (isGroupChat) {
-                    try {
-                        const gMeta = await client.groupMetadata(from);
-                        sourceInfo += `\n📍 *Group:* ${gMeta.subject}`;
-                    } catch (e) { }
-                }
-
-                if (viewOnceMsg.imageMessage) {
-                    const stream = await downloadContentFromMessage(viewOnceMsg.imageMessage, 'image');
-                    let buffer = Buffer.from([]);
-                    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await client.sendMessage(ownerJid, {
-                        image: buffer,
-                        caption: sourceInfo + (viewOnceMsg.imageMessage.caption ? `\n\n📝 ${viewOnceMsg.imageMessage.caption}` : '')
-                    });
-                } else if (viewOnceMsg.videoMessage) {
-                    const stream = await downloadContentFromMessage(viewOnceMsg.videoMessage, 'video');
-                    let buffer = Buffer.from([]);
-                    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await client.sendMessage(ownerJid, {
-                        video: buffer,
-                        caption: sourceInfo + (viewOnceMsg.videoMessage.caption ? `\n\n📝 ${viewOnceMsg.videoMessage.caption}` : '')
-                    });
-                } else if (viewOnceMsg.audioMessage) {
-                    const stream = await downloadContentFromMessage(viewOnceMsg.audioMessage, 'audio');
-                    let buffer = Buffer.from([]);
-                    for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await client.sendMessage(ownerJid, { audio: buffer, ptt: viewOnceMsg.audioMessage?.ptt || false });
-                    await client.sendMessage(ownerJid, { text: sourceInfo });
-                }
-                console.log('[ViewOnce] Forwarded view-once message from', senderName, 'to owner DM');
-            } catch (error) {
-                console.error('[ViewOnce] Error:', error.message);
-            }
-        });
 
         async function saveUserJid(jid) {
             try {
