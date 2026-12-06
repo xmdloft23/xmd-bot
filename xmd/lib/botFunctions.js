@@ -76,7 +76,6 @@ async function stickerToImage(webpData, options = {}) {
             }
         }
         else if (typeof webpData === 'string') {
-            const outputPath = webpData.replace(/\.webp$/, isAnimated ? '.gif' : '.png');
             const sharpInstance = sharp(webpData, {
                 sequentialRead: true,
                 animated: true,
@@ -86,6 +85,7 @@ async function stickerToImage(webpData, options = {}) {
 
             const metadata = await sharpInstance.metadata();
             const isAnimated = metadata.pages > 1 || metadata.hasAlpha;
+            const outputPath = webpData.replace(/\.webp$/, isAnimated ? '.gif' : '.png');
 
             if (isAnimated) {
                 await sharpInstance
