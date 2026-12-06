@@ -35,7 +35,7 @@ module.exports = {
             '*COMMAND CATEGORIES*\n' + preview +
             '\n\nTap *All Commands* to receive the full command list.\n> LOFT XMD';
         const buttons = [
-            { buttonId: prefix + 'allmenu', buttonText: { displayText: '📚 All Commands' }, type: 1 },
+            { buttonId: prefix + 'menu', buttonText: { displayText: '📚 Refresh Menu' }, type: 1 },
             { buttonId: prefix + 'ping', buttonText: { displayText: '⚡ Bot Status' }, type: 1 },
             { type: 2, urlButton: { displayText: '🌐 LOFT Portal', url: XMD.GURL } }
         ];
