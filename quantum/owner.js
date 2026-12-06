@@ -314,27 +314,27 @@ loft({
 
   if (!quotedMsg) return reply("📌 Reply to a status message to save.");
 
+  let filePath;
   try {
     if (quoted?.imageMessage) {
       const caption = quoted.imageMessage.caption || "";
-      const filePath = await client.downloadAndSaveMediaMessage(quoted.imageMessage);
+      filePath = await client.downloadAndSaveMediaMessage(quoted.imageMessage);
       await client.sendMessage(from, { image: { url: filePath }, caption }, { quoted: mek });
-    }
-
-    if (quoted?.videoMessage) {
+    } else if (quoted?.videoMessage) {
       const caption = quoted.videoMessage.caption || "";
-      const filePath = await client.downloadAndSaveMediaMessage(quoted.videoMessage);
+      filePath = await client.downloadAndSaveMediaMessage(quoted.videoMessage);
       await client.sendMessage(from, { video: { url: filePath }, caption }, { quoted: mek });
-    }
-
-    if (quoted?.audioMessage) {
-      const filePath = await client.downloadAndSaveMediaMessage(quoted.audioMessage);
+    } else if (quoted?.audioMessage) {
+      filePath = await client.downloadAndSaveMediaMessage(quoted.audioMessage);
       await client.sendMessage(from, { audio: { url: filePath }, mimetype: 'audio/mpeg' }, { quoted: mek });
+    } else {
+      return reply("No supported media found in the quoted message.");
     }
-
   } catch (err) {
-    console.error("vv command error:", err);
-    reply("❌ Failed to retrieve media. Try again.");
+    console.error("save command error:", err);
+    return reply("Failed to retrieve media. Please try again.");
+  } finally {
+    if (filePath) await fs.unlink(filePath).catch(() => {});
   }
 });
 //========================================================================================================================
@@ -350,27 +350,27 @@ loft({
 
   if (!quotedMsg) return reply("📌 Reply to a media message to retrieve it.");
 
+  let filePath;
   try {
     if (quoted?.imageMessage) {
       const caption = quoted.imageMessage.caption || "";
-      const filePath = await client.downloadAndSaveMediaMessage(quoted.imageMessage);
+      filePath = await client.downloadAndSaveMediaMessage(quoted.imageMessage);
       await client.sendMessage(sender, { image: { url: filePath }, caption }, { quoted: mek });
-    }
-
-    if (quoted?.videoMessage) {
+    } else if (quoted?.videoMessage) {
       const caption = quoted.videoMessage.caption || "";
-      const filePath = await client.downloadAndSaveMediaMessage(quoted.videoMessage);
+      filePath = await client.downloadAndSaveMediaMessage(quoted.videoMessage);
       await client.sendMessage(sender, { video: { url: filePath }, caption }, { quoted: mek });
-    }
-
-    if (quoted?.audioMessage) {
-      const filePath = await client.downloadAndSaveMediaMessage(quoted.audioMessage);
+    } else if (quoted?.audioMessage) {
+      filePath = await client.downloadAndSaveMediaMessage(quoted.audioMessage);
       await client.sendMessage(sender, { audio: { url: filePath }, mimetype: 'audio/mpeg' }, { quoted: mek });
+    } else {
+      return reply("No supported media found in the quoted message.");
     }
-
   } catch (err) {
     console.error("vv2 command error:", err);
-    reply("❌ Failed to retrieve media. Try again.");
+    return reply("Failed to retrieve media. Please try again.");
+  } finally {
+    if (filePath) await fs.unlink(filePath).catch(() => {});
   }
 });
 //========================================================================================================================
