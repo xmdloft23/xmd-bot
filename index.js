@@ -329,7 +329,6 @@ const { initChatbotDB, saveConversation, getConversationHistory, clearConversati
 const { initGroupEventsDB, getGroupEventsSettings } = require('./xmd/database/groupevents');
 const { initAntiCallDB, getAntiCallSettings } = require('./xmd/database/anticall');
 const { GLOBAL_KEY, initGroupSettingsDB, getGroupSettings, getGlobalGroupSettings, updateGroupSettings, updateGlobalGroupSettings, getGroupWarnCount, incrementGroupWarnCount, resetGroupWarnCount, clearGroupWarns, getGroupTagWarnCount, incrementGroupTagWarnCount, resetGroupTagWarnCount, clearGroupTagWarns } = require('./xmd/database/groupsettings');
-const { initSubBotSettingsDB } = require('./xmd/database/subbotSettings');
 
 // Initialize all databases
 async function initializeDatabases() {
@@ -356,22 +355,8 @@ async function initializeDatabases() {
         await initAntiCallDB();
         await initGroupSettingsDB();
 
-        const { initSubBotsDB } = require('./xmd/database/subbots');
-        await initSubBotsDB();
-        await initSubBotSettingsDB();
-        if (!/^postgres/i.test(process.env.EXTERNAL_DATABASE_URL || process.env.DATABASE_URL || '')) {
-            console.warn('[DATABASE] No PostgreSQL configured: customer bots are kept in a temporary SQLite file that Heroku ' +
-                'erases on every restart/deploy (about once a day). Add the Heroku Postgres add-on so linked bots survive restarts.');
-        }
-
         BwmLogger._lastSpinnerMsg = 'Loading bot settings...';
         BwmLogger.stopSpinner('All databases synced');
-
-        const { startCleanupScheduler } = require('./xmd/database/cleanup');
-        startCleanupScheduler({
-            SubBots: require('./xmd/database/subbots').SubBots,
-            SubBotSettings: require('./xmd/database/subbotSettings').SubBotSettings
-        }, 6);
     } catch (error) {
         console.error('Error initializing databases:', error);
     }
@@ -887,96 +872,7 @@ app.use('/xmd', (req, res, next) => {
 app.get("/", (req, res) => res.sendFile(__dirname + "/xmd/public/index.html"));
 app.get("/health", (req, res) => res.json({ ok: true }));   // for uptime monitors
 
-const { deployNewBot, getActiveBotsCount, initializeAllSubBots } = require('./xmd/subBotManager');
-const { initSubBotsDB, getAllSubBots } = require('./xmd/database/subbots');
-
-app.get("/xmd", (req, res) => res.sendFile(__dirname + "/xmd/public/xmd.html"));
-
-app.post("/xmd/deploy", pairGuard.requireKey, async (req, res) => {
-    try {
-        const { session } = req.body;
-        if (!session || session.trim().length < 10) {
-            return res.status(400).json({ success: false, message: 'Invalid session ID' });
-        }
-
-        const result = await deployNewBot(session.trim());
-        res.json(result);
-    } catch (error) {
-        console.error('Deploy endpoint error:', error);
-        res.status(500).json({ success: false, message: 'Server error. Please try again.' });
-    }
-});
-
-app.get("/xmd/stats", async (req, res) => {
-    try {
-        const { getResourceStats } = require('./xmd/subBotManager');
-        const allBots = await getAllSubBots();
-        const connectedFromDB = allBots.filter(b => b.status === 'connected').length;
-        const activeCount = getActiveBotsCount();
-        const resources = getResourceStats();
-
-        res.json({
-            activeBots: connectedFromDB > 0 ? connectedFromDB : activeCount,
-            totalBots: allBots.length,
-            pendingBots: allBots.filter(b => b.status === 'pending').length,
-            persistent: /^postgres/i.test(process.env.EXTERNAL_DATABASE_URL || process.env.DATABASE_URL || ''),
-            resources: {
-                memoryMB: resources.memoryUsedMB,
-                maxMemoryMB: resources.maxMemoryMB,
-                maxBots: resources.maxBots,
-                canAcceptMore: resources.canAcceptMore
-            }
-        });
-    } catch (error) {
-        console.error('[/xmd/stats] Error:', error.message);
-        res.json({ activeBots: getActiveBotsCount(), totalBots: 0 });
-    }
-});
-
-// Own pairing: number -> pairing code -> bot starts automatically once WhatsApp links (no session ID).
-// Accepts GET or POST; the number can be in the JSON body (number / phone) or in ?number=.
-// With PAIR_KEY set the caller must send ?key=... (or X-Pair-Key header / "key" in the body).
-async function pairHandler(req, res) {
-    try {
-        const { startPairing } = require('./xmd/pairDeploy');
-        const number = (req.body && (req.body.number || req.body.phone)) || req.query.number || req.query.phone;
-        const result = await startPairing(number);
-        const status = result.success ? 200 : (result.status || 400);
-        delete result.status;
-        res.status(status).json(result);
-    } catch (error) {
-        console.error('Pair endpoint error:', error);
-        res.status(502).json({ success: false, message: 'Failed to generate code. Please try again.' });
-    }
-}
-app.post("/xmd/pair", pairGuard.requireKey, pairHandler);
-app.get("/xmd/pair", pairGuard.requireKey, pairHandler);
-
-app.get("/xmd/pair-status", pairGuard.requireKey, (req, res) => {
-    const { pairStatus } = require('./xmd/pairDeploy');
-    res.json(pairStatus(req.query.number));
-});
-
-// Stop a customer's bot (plan ended / refund): GET or POST /xmd/stop?number=255...&key=...
-async function stopHandler(req, res) {
-    try {
-        const number = String((req.query.number || req.query.phone || (req.body && (req.body.number || req.body.phone)) || '')).replace(/\D/g, '');
-        if (number.length < 9 || number.length > 15) {
-            return res.status(400).json({ success: false, message: 'Invalid phone number.' });
-        }
-        const { stopSubBotByPhone } = require('./xmd/subBotManager');
-        const { cancel } = require('./xmd/pairDeploy');
-        const cancelled = cancel(number);
-        const removed = await stopSubBotByPhone(number);
-        res.json({ success: true, removed, cancelledPairing: cancelled, message: removed ? 'Bot stopped.' : 'No running bot for this number.' });
-    } catch (error) {
-        console.error('Stop endpoint error:', error);
-        res.status(500).json({ success: false, message: 'Could not stop the bot.' });
-    }
-}
-app.get("/xmd/stop", pairGuard.requireKeyStrict, stopHandler);
-app.post("/xmd/stop", pairGuard.requireKeyStrict, stopHandler);
-
+// Single-instance deployment: pairing happens in LOFT MODE; this app only runs its own session.
 const server = app.listen(PORT, '0.0.0.0', () => {
     BwmLogger._lastSpinnerMsg = 'Syncing databases...';
     BwmLogger.stopSpinner('Web server started on port ' + PORT);
@@ -989,12 +885,8 @@ server.on('error', (err) => {
     }
 });
 
-// Restore all paired sub-bots at boot (Heroku restarts dynos daily) - does not depend on the owner bot being linked
-// Create / update every database table first (this function was defined but never called in the original zip).
+// Initialize the single bot's settings database before connecting.
 const dbReady = initializeDatabases().catch(err => console.error('Database init failed:', err.message));
-setTimeout(() => {
-    dbReady.then(() => initializeAllSubBots(null)).catch(err => console.error('Boot sub-bot restore failed:', err.message));
-}, 15000);
 
 const sessionDir = path.join(__dirname, "session");
 
@@ -3547,9 +3439,7 @@ async function reconnectWithRetry() {
     }, delay);
 }
 
-// Hosting-only mode: on Heroku there is no keyboard to type a number into, and the owner bot's session folder is
-// erased on every restart, so the owner bot is skipped unless a SESSION / PAIRING_NUMBER is provided
-// (or HOSTING_ONLY=false forces it). Customer bots (sub-bots) and the pairing server do not need it.
+// Hosting providers have no interactive terminal. A session from LOFT MODE is required.
 const _hasOwnerLogin = !!(process.env.SESSION || process.env.SESSION_ID || process.env.PAIRING_NUMBER);
 const HOSTING_ONLY = process.env.HOSTING_ONLY
     ? String(process.env.HOSTING_ONLY).toLowerCase() === 'true'
@@ -3557,7 +3447,7 @@ const HOSTING_ONLY = process.env.HOSTING_ONLY
 
 if (HOSTING_ONLY) {
     const loaded = loadCommandPlugins();
-    console.log(`[HOSTING] Owner bot skipped (no SESSION / PAIRING_NUMBER). Commands loaded: ${commands.filter(c => c.pattern).length} (${loaded.ok} files ok, ${loaded.fail} failed). Pairing server and customer bots are running.`);
+    console.log(`[LOFT XMD] Bot is not connected: configure SESSION_ID from LOFT MODE. Commands loaded: ${commands.filter(c => c.pattern).length} (${loaded.ok} files ok, ${loaded.fail} failed).`);
     try { BwmLogger.stopSpinner('Hosting mode: pairing server ready'); } catch (_) {}
 } else {
     setTimeout(() => {
