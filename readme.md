@@ -31,6 +31,7 @@ The default session prefix is `Loft~`. Set `SESSION_PREFIX` only if you changed 
 | `SESSION_ID` | Yes | Session value copied from LOFT MODE |
 | `SESSION_SERVICE_URL` | For short IDs | Base URL of the deployed LOFT MODE service |
 | `SESSION_PREFIX` | No | Defaults to `Loft~` |
+| `DEVICE_MODE` | No | `Android` or `iPhone`, selected on the pairing page |
 | `OWNER_NUMBER` | Yes | Owner number with country code, digits only |
 | `BOT_NAME` | No | Defaults to `LOFT XMD` |
 | `PREFIX` | No | Command prefix; defaults to `.` |
