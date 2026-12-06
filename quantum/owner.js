@@ -405,14 +405,14 @@ loft({
       const caption = quoted.videoMessage.caption || "";
       const filePath = await client.downloadAndSaveMediaMessage(quoted.videoMessage);
       try { await client.sendMessage(from, { video: { url: filePath }, caption }, sendOptions); }
-      finally { try { fs.unlink(filePath); } catch (_) {} }
+      finally { try { await fs.unlink(filePath); } catch (_) {} }
       return reply("Video retrieved.");
     }
 
     if (quoted?.audioMessage) {
       const filePath = await client.downloadAndSaveMediaMessage(quoted.audioMessage);
       try { await client.sendMessage(from, { audio: { url: filePath }, mimetype: 'audio/mpeg' }, sendOptions); }
-      finally { try { fs.unlink(filePath); } catch (_) {} }
+      finally { try { await fs.unlink(filePath); } catch (_) {} }
       return reply("Audio retrieved.");
     }
 
