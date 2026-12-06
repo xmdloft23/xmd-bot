@@ -113,7 +113,8 @@ const {
     fetchLatestBaileysVersion,
     useMultiFileAuthState,
     makeCacheableSignalKeyStore,
-    jidDecode
+    jidDecode,
+    Browsers
 } = require("@whiskeysockets/baileys");
 
 const {
@@ -1006,7 +1007,7 @@ async function startLoft() {
         const bwmSock = {
             version,
             logger: pino({ level: "silent" }),
-            browser: state.creds.registered ? ['LOFT-XMD', "safari", "1.0.0"] : ['Ubuntu', 'Chrome', '20.0.04'],
+            browser: Browsers.android('Chrome'),
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "silent" }))
