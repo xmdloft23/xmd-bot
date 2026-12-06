@@ -847,15 +847,9 @@ const PORT = process.env.SERVER_PORT || process.env.PORT || 5000;
 const app = express();
 let client;
 
-const publicDir = path.join(__dirname, "xmd/public");
-if (!fs.existsSync(publicDir)) {
-    fs.mkdirSync(publicDir, { recursive: true });
-}
-
-app.use(express.static(publicDir));
 app.use(express.json());
-app.get("/", (req, res) => res.sendFile(__dirname + "/xmd/public/index.html"));
-app.get("/health", (req, res) => res.json({ ok: true }));   // for uptime monitors
+app.get("/", (req, res) => res.json({ name: "LOFT XMD", status: "running", health: "/health" }));
+app.get("/health", (req, res) => res.json({ ok: true, bot: "LOFT XMD" }));
 
 // Single-instance deployment: pairing happens in LOFT MODE; this app only runs its own session.
 const server = app.listen(PORT, '0.0.0.0', () => {
