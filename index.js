@@ -1992,14 +1992,10 @@ async function startLoft() {
                         }
                     }
 
-                    // 2) Auto React (with rate limit)
-                    if (settings.autoLikeStatus === "true") {
-                        if (statusReactCount.count >= 25) {
-                            // Max 25 status reacts per minute to avoid ban
-                            continue;
-                        }
+                    // 2) Auto React (rate-limited independently from viewing/replying)
+                    // Hitting the reaction cap must not skip the view receipt or status reply.
+                    if (settings.autoLikeStatus === "true" && statusReactCount.count < 25) {
                         try {
-                            // Small random delay so it looks natural
                             await new Promise(r => setTimeout(r, 800 + Math.floor(Math.random() * 1500)));
 
                             const emojis = (settings.statusLikeEmojis || '💛,❤️,💜,🤍,💙')
