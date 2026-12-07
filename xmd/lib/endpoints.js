@@ -81,7 +81,7 @@ const API = {
     DOWNLOAD: {
         FACEBOOK: L('/download/facebook'),
         BK9_FACEBOOK: L('/download/facebookv2'),
-        INSTADL: L('/download/instagram'),
+        INSTADL: L('/download/igv2'),
         BK9_INSTAGRAM: L('/download/igv2'),
         BK9_INSTAGRAM2: L('/download/igv3'),
         MFIRE: L('/download/mediafire'),
