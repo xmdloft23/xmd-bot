@@ -20,7 +20,7 @@ const PARAM = {
     '/search/imdb': 'query', '/search/wagroup': 'query', '/search/tggroup': 'query',
     '/search/android1': 'query', '/search/applemusic': 'q', '/search/cuaca': 'query', '/search/misc-ringtone': 'query',
     '/search/unsplash-v2': 'query',
-    '/search/applemusic': 'q', '/tools/allstyles': 'text', '/tools/obfhigh': 'code', '/tools/obfmedium': 'code',
+    '/tools/allstyles': 'text', '/tools/obfhigh': 'code', '/tools/obfmedium': 'code',
     '/tools/hostcheck': 'domain', '/imagecreator/carbon-v4': 'code', '/imagecreator/ttp': 'text', '/imagecreator/qr-v5': 'text',
     '/stalk/igstalkV2': 'user', '/stalk/tiktok': 'username', '/stalk/github': 'username'
 };
