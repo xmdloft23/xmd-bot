@@ -1,8 +1,5 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const config = require('../../lib/config');
 const { AIRich, richSupported } = require('../../lib/airich');
 
 const THUMBNAIL_URL = 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg';
