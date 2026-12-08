@@ -49,10 +49,21 @@ const ai = (prompt) => P.text('/ai/gemini', prompt);
 const SKIP = 'Reply directly, no preamble.';
 
 // text-to-speech voices -> /tts/<voice>
-const VOICES = new Set(['amy', 'arthur', 'beatrice', 'camila', 'casey', 'charlie', 'david', 'dylan', 'ella', 'emma', 'eric', 'ethan', 'evie', 'freddie', 'freya', 'grace', 'hannah', 'henry', 'isabella', 'isla', 'ivy', 'jackson', 'jacob', 'james', 'jennifer', 'joey', 'john', 'julie', 'justin', 'katrina', 'kevin', 'layla', 'leo', 'lily', 'marcus', 'matthew', 'max', 'mia', 'michael', 'noah', 'olivia', 'owen', 'paul', 'phoebe', 'quincy', 'sally', 'sam', 'scott', 'sophia', 'sophie', 'theo', 'thomas', 'victor', 'william', 'xena']);
+const VOICES = [
+    'adult-female--1-american-english-truvoice', 'adult-female--2-american-english-truvoice',
+    'adult-male--1-american-english-truvoice', 'adult-male--2-american-english-truvoice',
+    'adult-male--3-american-english-truvoice', 'adult-male--4-american-english-truvoice',
+    'adult-male--5-american-english-truvoice', 'adult-male--6-american-english-truvoice',
+    'adult-male--7-american-english-truvoice', 'adult-male--8-american-english-truvoice',
+    'female-whisper', 'male-whisper', 'mary', 'mary-for-telephone', 'mary-in-hall',
+    'mary-in-space', 'mary-in-stadium', 'mike', 'mike-for-telephone', 'mike-in-hall',
+    'mike-in-space', 'mike-in-stadium', 'robosoft-five', 'robosoft-four',
+    'robosoft-one', 'robosoft-six', 'robosoft-three', 'robosoft-two', 'sam'
+];
 const tts = (q, voice) => {
-    const v = String(voice || '').toLowerCase().replace(/[^a-z]/g, '');
-    return P.text(VOICES.has(v) ? `/tts/${v}` : '/tts/tts-en', q);
+    const raw = String(voice || '').toLowerCase().replace(/^tts-/, '').replace(/[^a-z0-9-]/g, '');
+    const v = VOICES.includes(raw) ? raw : 'en';
+    return P.text(v === 'en' ? '/tts/tts-en' : `/tts/tts-${v}`, q);
 };
 
 const API = {
@@ -63,9 +74,9 @@ const API = {
         GEMINI: T('/ai/gemini'),
         GPT: T('/ai/ch'),
         TEXT2SPEECH: tts,
-        FLUX: T('/ai/aiappgen', { model: 'flux' }),
+        FLUX: T('/ai/genimage'),
         TEXT2VIDEO: T('/imagecreator/mp4'),
-        GEMINI_VISION: (imageUrl, q) => P.media('/ai/aiapk', imageUrl, q || 'Describe this image'),
+        GEMINI_VISION: (imageUrl, q) => P.text('/ai/gemini', `Analyze this image URL: ${imageUrl}. ${q || 'Describe this image'}`),
     },
 
     AI_TOOLS: {
@@ -88,38 +99,38 @@ const API = {
         BK9_MEDIAFIRE: L('/download/mediafire'),
         PINDL2: L('/download/pinterestV2'),
         PINTEREST: L('/download/pinterestV2'),
-        SOUNDCLOUD: L('/download/aio'),
-        SPOTIFY: L('/download/aiov2'),
-        TWITTER: L('/download/aio'),
-        BK9_TWITTER: L('/download/aiov2'),
-        BK9_TWITTER2: L('/download/videodropper'),
-        TIKTOKDL3: L('/download/tiktok'),
-        BK9_TIKTOK: L('/download/tiktokv2'),
-        BK9_TIKTOK2: L('/download/aio'),
-        BK9_TIKTOK3: L('/download/videodropper'),
-        BK9_LIKEE: L('/download/aio'),
+        SOUNDCLOUD: L('/download/soundcloudv2'),
+        SPOTIFY: L('/download/spotifyv2'),
+        TWITTER: L('/download/aiov4'),
+        BK9_TWITTER: L('/download/aiov4'),
+        BK9_TWITTER2: L('/download/aiov4'),
+        TIKTOKDL3: L('/download/tiktokv2'),
+        BK9_TIKTOK: L('/download/tiktokv3'),
+        BK9_TIKTOK2: L('/download/tiktokv4'),
+        BK9_TIKTOK3: L('/download/tiktokv5'),
+        BK9_LIKEE: L('/download/aiov4'),
         BK9_APK: T('/search/android1'),
-        BK9_RINGTONE: T('/sound/search'),
+        BK9_RINGTONE: T('/search/misc-ringtone'),
         HENTAIVID: NA('hentai'),
         // YouTube
         YTMP3: L('/download/ytmp3'),
         YTMP4: L('/download/ytmp4'),
         YTINFO: L('/download/ytinfo'),
-        AIO: L('/download/aio'),
-        DOUYIN: L('/download/douyin'),
+        AIO: L('/download/aiov4'),
+        DOUYIN: NA('Douyin downloader'),
         WEB2ZIP: L('/download/saveweb2zip'),
     },
 
     SEARCH: {
         GOOGLE: T('/ai/chatbot', { search: 'true', web: 'true' }),
-        SOUNDCLOUD: T('/search/soundcloud'),
+        SOUNDCLOUD: T('/search/soundcloud-v2'),
         APTOIDE: T('/search/android1'),
         TELESTICKER: NA('telesticker'),
         XVIDEOS: NA('xvideos'),
-        YOUTUBE: T('/search/youtube'),
-        PINTEREST: T('/search/pinterest'),
-        TIKTOK: T('/search/tiktoksearch'),
-        LYRICS: T('/search/lyrics'),
+        YOUTUBE: T('/search/youtube-v4'),
+        PINTEREST: T('/search/pinterest-v1'),
+        TIKTOK: NA('TikTok search'),
+        LYRICS: T('/search/lyrics-v5'),
         IMDB: T('/search/imdb'),
         WAGROUP: T('/search/wagroup'),
         TGGROUP: T('/search/tggroup'),
@@ -130,12 +141,12 @@ const API = {
 
     STALKER: {
         INSTAGRAM: T('/stalk/igstalkV2'),
-        YOUTUBE: T('/stalk/ytstalk'),
+        YOUTUBE: NA('YouTube stalker'),
         FF: T('/stalk/ffstalk'),
-        GITHUB_REPO: T('/search/repos'),
+        GITHUB_REPO: NA('GitHub repository search'),
         PINTEREST: T('/search/pinterest'),
         NPM: NA('npmstalk'),
-        TIKTOK: NA('tiktokstalk'),
+        TIKTOK: T('/stalk/tiktok'),
         TWITTER: NA('twitterstalk'),
         WACHANNEL: NA('wachannelstalk'),
         COUNTRY: NA('country'),
@@ -144,11 +155,11 @@ const API = {
     TOOLS: {
         ENCRYPT: T('/tools/obfhigh', { code: 'x' }),
         ENCRYPT2: T('/tools/obfmedium'),
-        LOCATION: T('/tools/geoip'),
+        LOCATION: T('/tools/myip'),
     },
 
     EFFECTS: {
-        UGUU_UPLOAD: 'https://uguu.se/upload.php',
+        UGUU_UPLOAD: null,
         APPLY: (effect, imageUrl) => P.media('/ai/genigpt', imageUrl,
             `Apply a "${effect}" photo effect / scene to this picture while keeping the person recognisable`),
     },
@@ -221,17 +232,17 @@ const GIFTED = {
 
     DOWNLOAD: {
         APKDL: T('/search/android1'),
-        DAILYMOTION: L('/download/aio'),
+        DAILYMOTION: L('/download/aiov4'),
         DRAMADASH: NA('dramadash'),
         FACEBOOK: L('/download/facebook'),
         GITCLONE: NA('gitclone'),
-        INSTADL: L('/download/instagram'),
+        INSTADL: L('/download/igv2'),
         MEDIAFIRE: L('/download/mediafire'),
-        SNACKDL: L('/download/aio'),
-        TIKTOK_V1: L('/download/tiktok'),
-        TIKTOK_V2: L('/download/tiktokv2'),
-        TIKTOK_V3: L('/download/aio'),
-        TIKTOK_V4: L('/download/videodropper'),
+        SNACKDL: L('/download/aiov4'),
+        TIKTOK_V1: L('/download/tiktokv2'),
+        TIKTOK_V2: L('/download/tiktokv3'),
+        TIKTOK_V3: L('/download/tiktokv4'),
+        TIKTOK_V4: L('/download/tiktokv5'),
         TWITTER: L('/download/aio'),
     },
 
@@ -241,11 +252,11 @@ const GIFTED = {
     FUN: (endpoint) => P.text('/ai/gemini', `Give me one random "${endpoint}" (short). ${SKIP}`),
 
     ANIME: {
-        NEKO: P.url('/random/anhmoe'),
-        WAIFU: P.url('/random/anhsfw'),
-        KONACHAN: P.url('/random/anhmoe'),
+        NEKO: P.url('/random/cat'),
+        WAIFU: P.url('/random/anhmoe'),
+        KONACHAN: P.url('/random/bluearchive'),
         MEGUMIN: P.url('/random/bluearchive'),
-        AWOO: P.url('/random/anhmoe'),
+        AWOO: P.url('/random/dog'),
         RANDOM: P.url('/anime/animekill-home'),
         QUOTES: ai(`Give one famous anime quote with the character and anime name. ${SKIP}`),
         LOLI: NA('loli'), MILF: NA('milf'), HWAIFU: NA('hwaifu'), HNEKO: NA('hneko'),
@@ -256,7 +267,7 @@ const GIFTED = {
         LYRICS_V2: T('/search/lyrics'),
         SPOTIFY_LYRICS: T('/search/lyrics'),
         SPOTIFY_PLAYLIST: T('/search/applemusic'),
-        SOUNDCLOUD: T('/search/soundcloud'),
+        SOUNDCLOUD: T('/search/soundcloud-v2'),
         HEARTHIS: T('/search/soundcloud'),
         SHAZAM: NA('shazam'),
         CHORD: (q) => ai(`Give the guitar chords and lyrics layout for the song: ${q}. ${SKIP}`),
@@ -270,8 +281,8 @@ const GIFTED = {
         PLAYSTORE: T('/search/android1'),
         HAPPYMOD: T('/search/android1'),
         APKMIRROR: T('/search/android1'),
-        GOOGLE_IMAGE: T('/search/pinterest'),
-        UNSPLASH: T('/search/pinterest'),
+        GOOGLE_IMAGE: T('/search/pinterest-v1'),
+        UNSPLASH: T('/search/unsplash-v2'),
     },
 
     SHORTENER: {
@@ -305,16 +316,16 @@ const GIFTED = {
     },
 
     TEMPGEN: {
-        EMAIL_GEN: () => P.url('/tools/tempmail'),
+        EMAIL_GEN: () => P.url('/tools/tempmail-inbox'),
         EMAIL_INBOX: (email) => P.url('/tools/tempmail-inbox', { email, mail: email, address: email, q: email }),
         SMS_GEN: NA('smsgen'),
         SMS_INBOX: NA('smsinbox'),
     },
 
     TOOLS: {
-        CANVAS_CARD: T('/imagecreator/image'),
-        CARBON: T('/tools/html2imgdirect'),
-        CREATE_QR: (q) => `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${enc(q)}`,
+        CANVAS_CARD: (title, type, text) => P.url('/imagecreator/image', { title, type, text }),
+        CARBON: T('/imagecreator/carbon-v4'),
+        CREATE_QR: (q) => P.text('/imagecreator/qr-v5', q),
         DBASE64: (q) => ({ local: 'dbase64', q }),
         EBASE64: (q) => ({ local: 'ebase64', q }),
         DBINARY: (q) => ({ local: 'dbinary', q }),
@@ -324,16 +335,16 @@ const GIFTED = {
         FANCY: T('/tools/allstyles'),
         FANCY_V2: T('/tools/allstyles'),
         FREE_PROXY: NA('freeproxy'),
-        IMG_ENHANCER: M('/ai/genigpt', 'Enhance this image: sharper, cleaner, higher quality, keep content identical'),
-        IMG_UPSCALER: M('/ai/genigpt', 'Upscale this image to high resolution, keep content identical'),
-        MAGIC_ERASER: M('/ai/genigpt', 'Remove the unwanted object from this image and fill the area naturally'),
+        IMG_ENHANCER: M('/ai/imgtoimg', 'Enhance this image: sharper, cleaner, higher quality, keep content identical'),
+        IMG_UPSCALER: M('/ai/imgtoimg', 'Upscale this image to high resolution, keep content identical'),
+        MAGIC_ERASER: M('/ai/imgtoimg', 'Remove the unwanted object from this image and fill the area naturally'),
         NOISE_REMOVER: NA('noiseremover'),
-        OCR: M('/ai/aiapk', 'Extract all text visible in this image. Return only the text.'),
-        QUOTE_GEN: T('/imagecreator/iqc'),
+        OCR: M('/ai/imgtoimg', 'Extract all text visible in this image. Return only the text.'),
+        QUOTE_GEN: (q, author) => P.url('/imagecreator/quote-v1', { text: q, quote: q, author, name: author }),
         READ_QR: NA('readqr'),
-        REMINI: M('/ai/genigpt', 'Restore and enhance this photo in HD, sharper face and details'),
-        REMOVE_BG: M('/ai/genigpt', 'Remove the background completely, keep only the main subject'),
-        REMOVE_BG_V2: M('/ai/genigpt', 'Cut out the main subject on a plain white background'),
+        REMINI: M('/ai/imgtoimg', 'Restore and enhance this photo in HD, sharper face and details'),
+        REMOVE_BG: M('/ai/imgtoimg', 'Remove the background completely, keep only the main subject'),
+        REMOVE_BG_V2: M('/ai/imgtoimg', 'Cut out the main subject on a plain white background'),
         SS_FULL: (u) => P.link('/ssweb/webss', u, { type: 'full', full: 'true' }),
         SS_PC: (u) => P.link('/ssweb/screenshotLayer', u, { device: 'desktop' }),
         SS_PHONE: (u) => P.link('/ssweb/webss', u, { device: 'phone' }),
@@ -341,7 +352,7 @@ const GIFTED = {
         TTP: T('/imagecreator/ttp'),
         VOCAL_REMOVER: NA('vocalremover'),
         VOCAL_REMOVER_V2: NA('vocalremover2'),
-        WATERMARK_RM: M('/ai/genigpt', 'Remove any watermark or text overlay from this image and restore the area'),
+        WATERMARK_RM: M('/ai/imgtoimg', 'Remove any watermark or text overlay from this image and restore the area'),
         WEB2ZIP: L('/download/saveweb2zip'),
     },
 };
