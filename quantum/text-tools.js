@@ -116,26 +116,41 @@ loft({
   pattern: "tts",
   aliases: ["say"],
   category: "tools",
-  description: "Convert text or quoted message to PTT audio"
+  description: "Convert text to speech. Optional voice: .tts sam Hello"
 },
 async (from, client, conText) => {
   const { q, mek, quotedMsg, reply } = conText;
 
   let text;
+  let voice = 'en';
   if (q) {
-    text = q;
-  } else if (quotedMsg) {
-  
-    text = quotedMsg.conversation || quotedMsg.extendedTextMessage?.text;
-    if (!text) {
-      return reply("❌ Could not extract quoted text.");
+    text = q.trim();
+    // Optional voice prefix: .tts sam Hello, or .tts adult-female--1-american-english-truvoice Hello
+    const match = text.match(/^(\S+)\s+([\s\S]+)$/i);
+    const validVoices = new Set([
+      'adult-female--1-american-english-truvoice', 'adult-female--2-american-english-truvoice',
+      'adult-male--1-american-english-truvoice', 'adult-male--2-american-english-truvoice',
+      'adult-male--3-american-english-truvoice', 'adult-male--4-american-english-truvoice',
+      'adult-male--5-american-english-truvoice', 'adult-male--6-american-english-truvoice',
+      'adult-male--7-american-english-truvoice', 'adult-male--8-american-english-truvoice',
+      'female-whisper', 'male-whisper', 'mary', 'mary-for-telephone', 'mary-in-hall',
+      'mary-in-space', 'mary-in-stadium', 'mike', 'mike-for-telephone', 'mike-in-hall',
+      'mike-in-space', 'mike-in-stadium', 'robosoft-five', 'robosoft-four',
+      'robosoft-one', 'robosoft-six', 'robosoft-three', 'robosoft-two', 'sam'
+    ]);
+    if (match && validVoices.has(match[1].toLowerCase())) {
+      voice = match[1].toLowerCase();
+      text = match[2].trim();
     }
+  } else if (quotedMsg) {
+    text = quotedMsg.conversation || quotedMsg.extendedTextMessage?.text;
+    if (!text) return reply("❌ Could not extract quoted text.");
   } else {
     return reply("📌 Reply to a message with text or provide text directly.");
   }
 
   try {
-    const media = await XMD.PREXZY.fetchMedia(XMD.API.AI.TEXT2SPEECH(text), { timeout: 60000 });
+    const media = await XMD.PREXZY.fetchMedia(XMD.API.AI.TEXT2SPEECH(text, voice), { timeout: 60000 });
     await client.sendMessage(from, {
       audio: media.buffer ? media.buffer : { url: media.url },
       mimetype: "audio/mpeg",
@@ -162,7 +177,8 @@ async (from, client, conText) => {
     const url = XMD.LANGCODE_JSON;
     const { data } = await axios.get(url, { timeout: 100000 });
 
-    const langs = Array.isArray(data?.languages) ? data.languages : [];
+    const payload = data?.result ?? data?.data ?? data;
+    const langs = Array.isArray(payload) ? payload : (Array.isArray(payload?.languages) ? payload.languages : (Array.isArray(data?.languages) ? data.languages : []));
     if (langs.length === 0) {
       return reply("❌ No language codes found.");
     }
