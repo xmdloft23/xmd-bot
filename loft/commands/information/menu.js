@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const config = require('../../lib/config');
@@ -59,6 +60,49 @@ function quoteMenu() {
         '╰━━━━━━━━━━━━━━━━━━━━╯'
     ].join('\n');
 }
+
+async function getThumbnailBuffer() {
+    const thumbnail = getThumbnail();
+    if (Buffer.isBuffer(thumbnail)) return thumbnail;
+    if (thumbnail?.url) {
+        try {
+            const response = await fetch(thumbnail.url);
+            if (!response.ok) throw new Error('Thumbnail request failed: ' + response.status);
+            return Buffer.from(await response.arrayBuffer());
+        } catch (error) {
+            console.error('[MENU] Thumbnail download failed:', error.message);
+        }
+    }
+    return null;
+}
+
+async function sendAndroidEventHeader(ctx) {
+    const thumbnail = await getThumbnailBuffer();
+    try {
+        await ctx.core.relayMessage(
+            ctx.id,
+            {
+                eventInviteMessage: {
+                    eventId: crypto.randomUUID(),
+                    eventTitle: 'LOFT XMD',
+                    ...(thumbnail ? { jpegThumbnail: thumbnail } : {}),
+                    startTime: Math.floor(Date.now() / 1000)
+                }
+            },
+            {
+                additionalNodes: [{
+                    tag: 'meta',
+                    attrs: { context_source: 'event_invitation' }
+                }]
+            }
+        );
+        return true;
+    } catch (error) {
+        console.error('[MENU] Event invite menu header failed:', error?.stack || error);
+        return false;
+    }
+}
+
 
 module.exports = {
     name: 'menu',
@@ -141,16 +185,17 @@ module.exports = {
         if (safePage < pageCount) buttons.push({ text: '➡️ NEXT', id: prefix + 'menu page ' + (safePage + 1) });
         else if (safePage > 1) buttons.push({ text: '⬅️ PREVIOUS', id: prefix + 'menu page ' + (safePage - 1) });
         const pageCaption = quoteMenu() + '\n\n> Page ' + safePage + ' of ' + pageCount;
-        const image = getThumbnail();
-        const payload = {
-            text: pageCaption,
-            footer: '⚡ LOFT XMD • Select a category',
-            buttons
-        };
-        if (image) payload.image = image;
+
+        // Android menu header uses a native WhatsApp event-invite card.
+        // Category selection remains in standard reply buttons in the next message.
+        await sendAndroidEventHeader(ctx);
 
         try {
-            return await ctx.reply(payload);
+            return await ctx.reply({
+                text: pageCaption,
+                footer: '⚡ LOFT XMD • Select a category',
+                buttons
+            });
         } catch (error) {
             console.error('[MENU] Interactive menu failed:', error?.stack || error);
             return ctx.reply(pageCaption + '\n\n' + visible.map(category =>
