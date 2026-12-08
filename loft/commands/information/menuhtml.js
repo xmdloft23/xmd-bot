@@ -18,6 +18,7 @@ const { sendHtml } = require('../../lib/htmlsend');
 const { commands } = require('../../../xmd/commandHandler');
 
 const SOURCE_URL = 'https://nixel.dev';
+const THUMBNAIL_URL = 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg';
 const TRUSTED_SOURCES = ['nixel.dev'];
 const MAX_HTML = 120 * 1024;      // above this the descriptions are dropped to keep the message small
 
@@ -74,19 +75,37 @@ function groupCommands(withDescriptions) {
 let imageCache = null; // { at, uri }
 
 async function readImageBuffer() {
+    // Use the owner's GitHub thumbnail first, then fall back to the local/config image.
+    const axios = require('axios');
+    try {
+        const res = await axios.get(THUMBNAIL_URL, {
+            responseType: 'arraybuffer',
+            timeout: 10000,
+            maxContentLength: 6 * 1024 * 1024
+        });
+        if (res.status >= 200 && res.status < 300 && res.data?.length) return Buffer.from(res.data);
+    } catch (error) {
+        console.error('[MENUHTML] GitHub thumbnail failed; trying configured image:', error?.message || error);
+    }
+
     const local = path.join(__dirname, '..', '..', '..', 'xmd', 'public', 'bot-image.jpg');
-    try { if (fs.existsSync(local)) return fs.readFileSync(local); } catch (_) { /* try the URL */ }
+    try { if (fs.existsSync(local)) return fs.readFileSync(local); } catch (_) {}
 
     let url = null;
     try {
         const urls = require('../../../config').BOT_URL;
-        url = (Array.isArray(urls) ? urls : []).find((u) => typeof u === 'string' && /^https?:\/\/\S+\.(jpe?g|png|webp)(\?|$)/i.test(u.trim()));
-    } catch (_) { /* ignore */ }
+        url = (Array.isArray(urls) ? urls : []).find((u) =>
+            typeof u === 'string' && /^https?:\\/\\/\\S+\\.(jpe?g|png|webp)(\\?|$)/i.test(u.trim())
+        );
+    } catch (_) {}
     if (!url) url = global.config?.bot?.thumbnail;
-    if (!url || !/^https?:\/\//i.test(url)) return null;
+    if (!url || !/^https?:\\/\\//i.test(url)) return null;
 
-    const axios = require('axios');
-    const res = await axios.get(url.trim(), { responseType: 'arraybuffer', timeout: 8000, maxContentLength: 6 * 1024 * 1024 });
+    const res = await axios.get(url.trim(), {
+        responseType: 'arraybuffer',
+        timeout: 8000,
+        maxContentLength: 6 * 1024 * 1024
+    });
     return Buffer.from(res.data);
 }
 
