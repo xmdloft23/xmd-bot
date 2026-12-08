@@ -63,7 +63,7 @@ const XMD = {
     GITHUB_REPO_API: 'https://api.github.com/repos/xmdloft23/LOFT-QUANTUM',
     GITHUB_REMOTE_CMDS: 'https://api.github.com/repos/keithghost/REMOTE/contents/Cmds',
     NCS_RANDOM: 'https://ncs.bwmxmd.online/random',
-    LANGCODE_JSON: 'https://raw.githubusercontent.com/Ibrahimadams/INFO/refs/heads/main/langcode.json',
+    LANGCODE_JSON: 'https://prexzyapis.com/tools/languages',
     CATBOX_IMG: 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg',
     UGUU_UPLOAD: 'https://uguu.se/upload.php',
     CATBOX_API: 'https://catbox.moe/user/api.php',
