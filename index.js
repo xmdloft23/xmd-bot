@@ -113,7 +113,8 @@ const {
     fetchLatestBaileysVersion,
     useMultiFileAuthState,
     makeCacheableSignalKeyStore,
-    jidDecode
+    jidDecode,
+    Browsers
 } = require("@whiskeysockets/baileys");
 
 const {
@@ -234,7 +235,7 @@ async function loadBotSettings() {
         botSettings = {
             prefix: ".",
             author: "LOFT-XMD",
-            url: "./xmd/public/bot-image.jpg",
+            url: process.env.BOT_URL || XMD.BOT_IMAGE,
             gurl: XMD.GURL,
             timezone: "Africa/Nairobi",
             botname: "LOFT-XMD",
@@ -1006,7 +1007,7 @@ async function startLoft() {
         const bwmSock = {
             version,
             logger: pino({ level: "silent" }),
-            browser: state.creds.registered ? ['LOFT-XMD', "safari", "1.0.0"] : ['Ubuntu', 'Chrome', '20.0.04'],
+            browser: Browsers.android('Chrome'),
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "silent" }))
@@ -1991,14 +1992,10 @@ async function startLoft() {
                         }
                     }
 
-                    // 2) Auto React (with rate limit)
-                    if (settings.autoLikeStatus === "true") {
-                        if (statusReactCount.count >= 25) {
-                            // Max 25 status reacts per minute to avoid ban
-                            continue;
-                        }
+                    // 2) Auto React (rate-limited independently from viewing/replying)
+                    // Hitting the reaction cap must not skip the view receipt or status reply.
+                    if (settings.autoLikeStatus === "true" && statusReactCount.count < 25) {
                         try {
-                            // Small random delay so it looks natural
                             await new Promise(r => setTimeout(r, 800 + Math.floor(Math.random() * 1500)));
 
                             const emojis = (settings.statusLikeEmojis || '💛,❤️,💜,🤍,💙')

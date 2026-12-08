@@ -63,8 +63,7 @@ module.exports = {
   TZ: process.env.TZ || 'Africa/Nairobi',
   
   BOT_URL: process.env.BOT_URL ? process.env.BOT_URL.split(',') : [
-    'https://files.catbox.moe/d4nl2o.jpg',
-    'https://files.catbox.moe/d4nl2o.jpg'
+    'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg'
   ],
   
   MENU_TOP_LEFT: process.env.MENU_TOP_LEFT || "*┌─❖*",

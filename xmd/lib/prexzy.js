@@ -119,7 +119,7 @@ function normalize(body) {
 
     const code = Number(body.statusCode || body.code || (body.status === true ? 200 : 0)) || 200;
     const ok = body.status !== false && code < 400 && !body.error;
-    let payload = fillAliases(body.data !== undefined ? body.data : (body.result !== undefined ? body.result : null));
+    let payload = fillAliases(body.data !== undefined ? body.data : (body.result !== undefined ? body.result : (body.results !== undefined ? body.results : null)));
     // plain AI-chat answers: { response, prompt, service } -> result is just the text
     const AI_META = ['response', 'answer', 'prompt', 'service', 'model', 'status', 'conversation_id', 'session_id', 'query', 'input', 'reply', 'text', 'message', 'download_url', 'title', 'thumbnail', 'url', 'image', 'image_url', 'author', 'duration'];
     let answerText = null;

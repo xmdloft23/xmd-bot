@@ -19,7 +19,7 @@ const SettingsDB = database.define('settings', {
     },
     url: {
         type: DataTypes.STRING,
-        defaultValue: "./xmd/public/bot-image.jpg",
+        defaultValue: "https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg",
         allowNull: false
     },
     gurl: {
@@ -90,7 +90,7 @@ async function getSettings(botId = 'main') {
                 bot_id: botId,
                 prefix: process.env.PREFIX || ".",
                 author: process.env.AUTHOR || "LOFT-XMD",
-                url: process.env.BOT_URL || "./xmd/public/bot-image.jpg",
+                url: process.env.BOT_URL || "https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg",
                 gurl: process.env.GURL || "https://github.com/xmdloft23/Bot-master",
                 timezone: process.env.TIMEZONE || "Africa/Nairobi",
                 botname: process.env.BOT_NAME || "LOFT-XMD",
@@ -107,7 +107,7 @@ async function getSettings(botId = 'main') {
         return {
             prefix: dbSettings.prefix || ".",
             author: dbSettings.author || "LOFT-XMD",
-            url: dbSettings.url || "./xmd/public/bot-image.jpg",
+            url: dbSettings.url || "https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg",
             gurl: dbSettings.gurl || "https://github.com/xmdloft23/Bot-master",
             timezone: dbSettings.timezone || "Africa/Nairobi",
             botname: dbSettings.botname || "LOFT-XMD",
@@ -121,7 +121,7 @@ async function getSettings(botId = 'main') {
         return {
             prefix: ".",
             author: "LOFT-XMD",
-            url: "./xmd/public/bot-image.jpg",
+            url: "https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg",
             gurl: "https://github.com/xmdloft23/Bot-master",
             timezone: "Africa/Nairobi",
             botname: "LOFT-XMD",
@@ -146,7 +146,7 @@ async function syncSettingsFromEnv() {
                 bot_id: 'main',
                 prefix: process.env.PREFIX || ".",
                 author: process.env.AUTHOR || "LOFT-XMD",
-                url: process.env.BOT_URL || "./xmd/public/bot-image.jpg",
+                url: process.env.BOT_URL || "https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg",
                 gurl: process.env.GURL || "https://github.com/xmdloft23/Bot-master",
                 timezone: process.env.TIMEZONE || "Africa/Nairobi",
                 botname: process.env.BOT_NAME || "LOFT-XMD",
