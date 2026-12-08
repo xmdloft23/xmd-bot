@@ -2,6 +2,7 @@ const axios = require('axios');
 const { loft } = require('../xmd/commandHandler');
 const s = require(__dirname + "/../config");
 const XMD = require('../xmd/xmd');
+const yts = require('yt-search');
 
 const BOT_NAME = s.BOT || 'LOFT XMD';
 
@@ -84,34 +85,35 @@ async function searchVideo(q) {
   } else {
     let videos = null;
 
-    // Prexzy YouTube search
+    // Prexzy search first, then yt-search as a reliable fallback.
     try {
       const r = await axios.get(XMD.API.SEARCH.YOUTUBE(q), { timeout: 20000 });
-      const d = r.data?.result ?? r.data?.data ?? r.data;
-      videos = Array.isArray(d) ? d : (d?.results || d?.videos || d?.items || null);
-    } catch (_) {}
-
-    // second try: ask once more (Prexzy occasionally times out on the first hit)
-    if (!Array.isArray(videos) || !videos.length) {
-      try {
-        const r2 = await axios.get(XMD.API.SEARCH.YOUTUBE(q), { timeout: 25000 });
-        const d2 = r2.data?.result ?? r2.data?.data ?? r2.data;
-        videos = Array.isArray(d2) ? d2 : (d2?.results || d2?.videos || d2?.items || null);
-      } catch (_) {}
+      const root = r.data?.result ?? r.data?.data ?? r.data;
+      const nested = root?.results ?? root?.videos ?? root?.items ?? root?.data ?? root;
+      videos = Array.isArray(nested) ? nested : (Array.isArray(nested?.results) ? nested.results : null);
+    } catch (e) {
+      console.error('[LOFT] Prexzy YouTube search failed:', e.message);
     }
 
+    if (!Array.isArray(videos) || !videos.length) {
+      try {
+        const result = await yts(q);
+        videos = result?.videos || [];
+      } catch (e) {
+        console.error('[LOFT] YouTube search fallback failed:', e.message);
+      }
+    }
     if (!Array.isArray(videos) || videos.length === 0) return null;
 
     const v = videos[0];
-    videoUrl = v.url || v.link || v.video_url || (v.id ? `https://www.youtube.com/watch?v=${v.id}` : null);
-    videoId = v.id || v.videoId || extractVideoId(videoUrl || '');
-    videoTitle = v.name || v.title || v.judul || "YouTube Media";
-    videoThumbnail = v.thumbnail || v.thumb || v.image || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-    videoDuration = v.duration || v.timestamp || "Unknown";
-    videoViews = v.views || v.view || "Unknown";
-    videoChannel = v.author || v.channel || v.owner || "Unknown";
-
-    if (!videoUrl) return null;
+    videoUrl = v.url || v.link || v.video_url || (v.videoId || v.id ? `https://www.youtube.com/watch?v=${v.videoId || v.id}` : null);
+    videoId = v.videoId || v.id || extractVideoId(videoUrl || '');
+    videoTitle = v.name || v.title || v.judul || 'YouTube Media';
+    videoThumbnail = v.thumbnail || v.thumbnailUrl || v.thumb || v.image || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    videoDuration = v.timestamp || v.duration?.timestamp || v.duration?.toString?.() || 'Unknown';
+    videoViews = v.views || v.viewCount || v.view || 'Unknown';
+    videoChannel = v.author?.name || v.author || v.channel?.name || v.channel || v.owner || 'Unknown';
+    if (!videoUrl || !videoId) return null;
   }
 
   return { videoUrl, videoTitle, videoThumbnail, videoDuration, videoViews, videoChannel, videoId };
@@ -162,9 +164,22 @@ async (from, client, conText) => {
     let sent = false;
     for (let i = 0; i < urls.length && !sent; i++) {
       try {
+        const media = await axios.get(urls[i], {
+          responseType: 'arraybuffer',
+          timeout: 120000,
+          maxContentLength: 100 * 1024 * 1024,
+          maxRedirects: 5,
+          headers: { Accept: 'audio/*, application/octet-stream, */*' }
+        });
+        const audioBuffer = Buffer.from(media.data || []);
+        const contentType = String(media.headers?.['content-type'] || '').toLowerCase();
+        if (!audioBuffer.length || contentType.includes('text/html') || contentType.includes('application/json')) {
+          throw new Error('The download endpoint did not return an audio file');
+        }
         await client.sendMessage(from, {
-          audio: { url: urls[i] },
-          mimetype: "audio/mpeg",
+          audio: audioBuffer,
+          mimetype: contentType.includes('ogg') ? 'audio/ogg; codecs=opus' : 'audio/mpeg',
+          fileName: `${String(videoTitle).replace(/[^\\w.-]+/g, '_').slice(0, 80) || 'song'}.mp3`,
           contextInfo
         });
         sent = true;
