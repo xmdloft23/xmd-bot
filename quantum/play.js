@@ -125,28 +125,19 @@ loft({
   pattern: "play",
   aliases: ["song", "music", "yta", "audio"],
   category: "Downloader",
-  description: "Search and download audio from YouTube"
+  description: "Search YouTube and send one MP3 audio message"
 },
 async (from, client, conText) => {
   const { q, mek, reply } = conText;
-  if (!q) return reply("Please provide a search query or YouTube URL");
+  if (!q) return reply("🎵 Usage: .play song name or .play YouTube URL");
 
   try {
     const info = await searchVideo(q);
     if (!info) return reply("❌ No results found for: " + q);
 
     const { videoUrl, videoTitle, videoThumbnail, videoDuration, videoViews, videoChannel, videoId } = info;
-
-    await client.sendMessage(from, { react: { text: "⏳", key: mek.key } });
-    await client.sendMessage(from, {
-      text: `🎵 *Downloading audio...*\n\n*${videoTitle}*\n🎬 ${videoChannel} | ⏱️ ${videoDuration}\n\n_Please wait..._`
-    }, { quoted: mek });
-
     const urls = await getUrlsWithEarlyReturn(audioApis, videoUrl);
-    if (!urls.length) {
-      await client.sendMessage(from, { react: { text: "❌", key: mek.key } });
-      return reply("❌ Failed to download audio. Please try again.");
-    }
+    if (!urls.length) return reply("❌ Failed to download audio. Please try again.");
 
     const contextInfo = {
       externalAdReply: {
@@ -161,44 +152,41 @@ async (from, client, conText) => {
       }
     };
 
-    let sent = false;
-    for (let i = 0; i < urls.length && !sent; i++) {
+    let lastError = null;
+    for (let i = 0; i < urls.length; i++) {
       try {
         const media = await axios.get(urls[i], {
           responseType: 'arraybuffer',
           timeout: 120000,
           maxContentLength: 100 * 1024 * 1024,
           maxRedirects: 5,
-          headers: { Accept: 'audio/*, application/octet-stream, */*' }
+          headers: { Accept: 'audio/mpeg, audio/*, application/octet-stream, */*' }
         });
         const audioBuffer = Buffer.from(media.data || []);
         const contentType = String(media.headers?.['content-type'] || '').toLowerCase();
         if (!audioBuffer.length || contentType.includes('text/html') || contentType.includes('application/json')) {
-          throw new Error('The download endpoint did not return an audio file');
+          throw new Error('Download endpoint did not return audio data');
         }
+
+        // One native WhatsApp music/audio message. AIRich is for rich HTML cards,
+        // not for transporting an audio attachment.
         await client.sendMessage(from, {
           audio: audioBuffer,
-          mimetype: contentType.includes('ogg') ? 'audio/ogg; codecs=opus' : 'audio/mpeg',
+          mimetype: 'audio/mpeg',
+          ptt: false,
           fileName: `${String(videoTitle).replace(/[^\\w.-]+/g, '_').slice(0, 80) || 'song'}.mp3`,
           contextInfo
-        });
-        sent = true;
+        }, { quoted: mek });
+        return;
       } catch (e) {
-        console.error(`[LOFT] Audio URL ${i + 1} failed: ${e.message}`);
+        lastError = e;
+        console.error(`[LOFT] Audio source ${i + 1} failed: ${e.message}`);
       }
     }
-
-    if (!sent) {
-      await client.sendMessage(from, { react: { text: "❌", key: mek.key } });
-      return reply("❌ Failed to send audio. Please try again.");
-    }
-
-    await client.sendMessage(from, { react: { text: "✅", key: mek.key } });
-
+    throw lastError || new Error('All audio sources failed');
   } catch (error) {
     console.error("[LOFT] Audio command error:", error.message);
-    await client.sendMessage(from, { react: { text: "❌", key: mek.key } }).catch(() => {});
-    reply("❌ Failed to send audio. Please try again.");
+    return reply("❌ Failed to send MP3. Please try again.");
   }
 });
 
