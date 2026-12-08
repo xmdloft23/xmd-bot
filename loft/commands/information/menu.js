@@ -1,10 +1,8 @@
 'use strict';
 
-const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
-const config = require('../../lib/config');
 const { AIRich, richSupported } = require('../../lib/airich');
+
+const THUMBNAIL_URL = 'https://raw.githubusercontent.com/xmdloft23/Bot-master/main/loft/tech.jpg';
 const { commands } = require('../../../xmd/commandHandler');
 
 const ICONS = {
@@ -42,13 +40,8 @@ function getCategories() {
 }
 
 function getThumbnail() {
-    const local = path.join(__dirname, '..', '..', '..', 'xmd', 'public', 'bot-image.jpg');
-    try {
-        if (fs.existsSync(local)) return fs.readFileSync(local);
-    } catch (_) {}
-
-    const url = config.bot?.thumbnail;
-    return typeof url === 'string' && /^https?:\/\//i.test(url) ? { url } : null;
+    // Prefer the exact GitHub thumbnail supplied by the bot owner.
+    return { url: THUMBNAIL_URL };
 }
 
 function quoteMenu() {
@@ -62,62 +55,23 @@ function quoteMenu() {
     ].join('\n');
 }
 
-async function getThumbnailBuffer() {
-    const eventThumbnailUrl = 'https://cdn.ornzora.eu.cc/4d4f3591-1c3e-4e1b-b1c2-45faeb91b781-FIORA.jpg';
-    try {
-        const response = await fetch(eventThumbnailUrl);
-        if (!response.ok) throw new Error('Event thumbnail request failed: ' + response.status);
-        return Buffer.from(await response.arrayBuffer());
-    } catch (error) {
-        console.error('[MENU] Event thumbnail download failed:', error.message);
-    }
-    const thumbnail = getThumbnail();
-    if (Buffer.isBuffer(thumbnail)) return thumbnail;
-    if (thumbnail?.url) {
-        try {
-            const response = await fetch(thumbnail.url);
-            if (!response.ok) throw new Error('Thumbnail request failed: ' + response.status);
-            return Buffer.from(await response.arrayBuffer());
-        } catch (error) {
-            console.error('[MENU] Thumbnail download failed:', error.message);
-        }
-    }
-    return null;
-}
-
-async function sendAndroidRichMenu(ctx, caption) {
+async function sendAndroidRichMenu(ctx, { title, subtitle, caption, suggestions = [] }) {
     if (!richSupported()) throw new Error('Installed Baileys build does not support AIRich messages.');
-    const rich = new AIRich(ctx.core).addText(caption);
+
+    const rich = new AIRich(ctx.core)
+        .setTitle(title || '⚡ LOFT XMD')
+        .setSubtitle(subtitle || 'Smart WhatsApp Assistant')
+        .addImage(THUMBNAIL_URL)
+        .addText(caption)
+        .addSuggest(suggestions.slice(0, 8))
+        .setFooter('⚡ LOFT XMD • Fast • Smart • Powerful');
+
+    // Match menuhtml's send/edit flow. This prevents WhatsApp treating the rich
+    // response as a downloadable attachment on clients that need the follow-up edit.
     const message = await rich.build(ctx.id, { quoted: ctx._msg });
     await ctx.core.relayMessage(message.key.remoteJid, message.message, { messageId: message.key.id });
     await rich.sendEdit(ctx.id, message.key.id, { msg: message.message });
-}
-
-async function sendAndroidEventHeader(ctx) {
-    const thumbnail = await getThumbnailBuffer();
-    try {
-        await ctx.core.relayMessage(
-            ctx.id,
-            {
-                eventInviteMessage: {
-                    eventId: crypto.randomUUID(),
-                    eventTitle: 'LOFT XMD',
-                    ...(thumbnail ? { jpegThumbnail: thumbnail } : {}),
-                    startTime: Math.floor(Date.now() / 1000)
-                }
-            },
-            {
-                additionalNodes: [{
-                    tag: 'meta',
-                    attrs: { context_source: 'event_invitation' }
-                }]
-            }
-        );
-        return true;
-    } catch (error) {
-        console.error('[MENU] Event invite menu header failed:', error?.stack || error);
-        return false;
-    }
+    return message;
 }
 
 
@@ -149,7 +103,7 @@ module.exports = {
                 ...category.items.map(command => '> ' + prefix + command),
                 '╰━━━━━━━━━━━━━━━━━━━━╯',
                 '',
-                '> Select another category with ' + prefix + 'menu'
+                '> Use the suggestions below to run a command or return to the main menu.'
             ];
             if (iphoneMode) {
                 const image = getThumbnail();
@@ -167,9 +121,11 @@ module.exports = {
                     })) }]
                 }, { quoted: ctx._msg });
             }
-            return ctx.reply({
-                text: lines.join('\n'),
-                buttons: [{ text: '⬅️ MAIN MENU', id: prefix + 'menu' }]
+            return sendAndroidRichMenu(ctx, {
+                title: (ICONS[selected] || '📂') + ' ' + label(selected).toUpperCase(),
+                subtitle: category.items.length + ' commands available',
+                caption: lines.join('\n'),
+                suggestions: [prefix + 'menu', ...category.items.slice(0, 6).map(command => prefix + command)]
             });
         }
 
@@ -195,28 +151,30 @@ module.exports = {
         const pageCount = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
         const safePage = Math.min(page, pageCount);
         const visible = categories.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-        const buttons = visible.map(category => ({
-            text: ((ICONS[category.key] || '📂') + ' ' + label(category.key)).slice(0, 20),
-            id: prefix + 'menu ' + category.key
-        }));
-        if (safePage < pageCount) buttons.push({ text: '➡️ NEXT', id: prefix + 'menu page ' + (safePage + 1) });
-        else if (safePage > 1) buttons.push({ text: '⬅️ PREVIOUS', id: prefix + 'menu page ' + (safePage - 1) });
         const pageCaption = quoteMenu() + '\n\n> Page ' + safePage + ' of ' + pageCount;
 
-        await sendAndroidEventHeader(ctx);
-
         try {
-            await sendAndroidRichMenu(ctx, pageCaption);
-            return ctx.reply({
-                text: '⚡ LOFT XMD • Select a category',
-                footer: 'Choose a category below',
-                buttons
+            const categoryLines = visible.map(category =>
+                (ICONS[category.key] || '📂') + ' *' + label(category.key) + '*  ·  ' + category.items.length + ' commands'
+            );
+            const navigation = safePage < pageCount
+                ? [prefix + 'menu page ' + (safePage + 1)]
+                : safePage > 1 ? [prefix + 'menu page ' + (safePage - 1)] : [];
+            return await sendAndroidRichMenu(ctx, {
+                title: '⚡ LOFT XMD MENU',
+                subtitle: 'Page ' + safePage + ' of ' + pageCount + ' • ' + categories.length + ' categories',
+                caption: pageCaption + '\\n\\n' + categoryLines.join('\\n') +
+                    '\\n\\n> Tap a suggestion below to open a category.',
+                suggestions: [
+                    ...visible.map(category => prefix + 'menu ' + category.key),
+                    ...navigation
+                ]
             });
         } catch (error) {
             console.error('[MENU] AIRich menu failed:', error?.stack || error);
-            return ctx.reply(pageCaption + '\n\n' + visible.map(category =>
+            return ctx.reply(pageCaption + '\\n\\n' + visible.map(category =>
                 '> ' + prefix + 'menu ' + category.key + ' — ' + label(category.key)
-            ).join('\n'));
+            ).join('\\n'));
         }
     }
 };
