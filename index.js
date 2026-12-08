@@ -881,6 +881,30 @@ const MAX_RECONNECT_ATTEMPTS = 50;
 const readline = require('readline');
 let _pairNumber = null;
 
+function askDeviceMode() {
+    const configured = String(process.env.DEVICE_MODE || '').trim().toLowerCase();
+    if (configured === 'android' || configured === 'iphone') {
+        process.env.DEVICE_MODE = configured === 'iphone' ? 'iPhone' : 'Android';
+        console.log('📱 Device mode: ' + process.env.DEVICE_MODE + ' (from DEVICE_MODE setting)');
+        return Promise.resolve(process.env.DEVICE_MODE);
+    }
+    return new Promise((resolve) => {
+        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+        const ask = () => rl.question('\n📱 Choose your phone type: [1] Android  [2] iPhone: ', (answer) => {
+            const value = String(answer || '').trim().toLowerCase();
+            if (['1', 'android', 'a'].includes(value)) {
+                process.env.DEVICE_MODE = 'Android'; rl.close(); resolve('Android');
+            } else if (['2', 'iphone', 'ios', 'i'].includes(value)) {
+                process.env.DEVICE_MODE = 'iPhone'; rl.close(); resolve('iPhone');
+            } else {
+                console.log('❌ Choose 1 for Android or 2 for iPhone.');
+                ask();
+            }
+        });
+        ask();
+    });
+}
+
 function askPhoneNumber() {
     return new Promise((resolve) => {
         const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -997,6 +1021,7 @@ async function startLoft() {
 
         const { version, isLatest } = await fetchLatestBaileysVersion();
         const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+        if (!state.creds.registered && !process.env.DEVICE_MODE) await askDeviceMode();
 
         if (store) {
             store.destroy();
@@ -1006,7 +1031,7 @@ async function startLoft() {
         const bwmSock = {
             version,
             logger: pino({ level: "silent" }),
-            browser: state.creds.registered ? ['LOFT-XMD', "safari", "1.0.0"] : ['Ubuntu', 'Chrome', '20.0.04'],
+            browser: state.creds.registered ? ['LOFT-XMD', 'Safari', '1.0.0'] : (String(process.env.DEVICE_MODE || 'Android').toLowerCase() === 'iphone' ? ['iPhone', 'Safari', '17.0'] : ['Ubuntu', 'Chrome', '20.0.04']),
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "silent" }))

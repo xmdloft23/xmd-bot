@@ -68,6 +68,7 @@ module.exports = {
     usage: '.menu',
     code: async (ctx) => {
         const prefix = ctx.used?.prefix || '.';
+        const iphoneMode = String(process.env.DEVICE_MODE || 'Android').toLowerCase() === 'iphone';
         const categories = getCategories();
         const selected = String(ctx.args?.[0] || '').trim().toLowerCase();
 
@@ -84,6 +85,22 @@ module.exports = {
                 '',
                 '> Select another category with ' + prefix + 'menu'
             ];
+            if (iphoneMode) {
+                const image = getThumbnail();
+                if (image) await ctx.reply({ image, caption: lines.join('\n') });
+                else await ctx.reply(lines.join('\n'));
+                return ctx.core.sendMessage(ctx.id, {
+                    text: 'Choose a command from ' + label(selected) + ':',
+                    footer: '⚡ LOFT XMD',
+                    title: 'Available commands',
+                    buttonText: 'VIEW COMMANDS',
+                    sections: [{ title: label(selected), rows: category.items.map(command => ({
+                        title: (prefix + command).slice(0, 24),
+                        rowId: prefix + command,
+                        description: 'Run ' + prefix + command
+                    })) }]
+                }, { quoted: ctx._msg });
+            }
             return ctx.reply({
                 text: lines.join('\n'),
                 buttons: [{ text: '⬅️ MAIN MENU', id: prefix + 'menu' }]
@@ -91,6 +108,23 @@ module.exports = {
         }
 
         if (!categories.length) return ctx.reply('⚠️ No commands are currently available.');
+
+        if (iphoneMode) {
+            const image = getThumbnail();
+            if (image) await ctx.reply({ image, caption: quoteMenu() });
+            else await ctx.reply(quoteMenu());
+            return ctx.core.sendMessage(ctx.id, {
+                text: 'Select a category:',
+                footer: '⚡ LOFT XMD',
+                title: 'LOFT XMD CATEGORIES',
+                buttonText: 'OPEN CATEGORIES',
+                sections: [{ title: 'Categories', rows: categories.map(category => ({
+                    title: ((ICONS[category.key] || '📂') + ' ' + label(category.key)).slice(0, 24),
+                    rowId: prefix + 'menu ' + category.key,
+                    description: category.items.length + ' commands'
+                })) }]
+            }, { quoted: ctx._msg });
+        }
 
         const buttons = categories.map(category => ({
             text: ((ICONS[category.key] || '📂') + ' ' + label(category.key)).slice(0, 25),

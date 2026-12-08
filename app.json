@@ -28,7 +28,7 @@
       "required": false
     },
     "DEVICE_MODE": {
-      "description": "WhatsApp linked-device mode. Enter Android or iPhone.",
+      "description": "Choose the WhatsApp device/menu style: Android (interactive buttons) or iPhone (native list only).",
       "value": "Android",
       "required": false
     },
