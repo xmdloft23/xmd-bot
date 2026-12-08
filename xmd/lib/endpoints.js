@@ -12,7 +12,7 @@ const PARAM = {
     '/ai/askgpt5': 'prompt', '/ai/aiw3': 'prompt', '/ai/olabiba': 'prompt',
     '/ai/mistral-large-4-1t-a52b': 'prompt', '/ai/qwen3-8-27b': 'prompt',
     '/ai/deepseek-v4-flash': 'prompt', '/ai/chatpro': 'prompt', '/ai/ai-seek': 'prompt',
-    '/ai/genimage': 'prompt',
+    '/ai/genimage': 'prompt', '/imagecreator/mp4': 'text',
     '/search/youtube-v4': 'query', '/search/youtube': 'query',
     '/search/pinterest-v1': 'query', '/search/pinterest': 'query',
     '/search/soundcloud-v2': 'query', '/search/soundcloud': 'query',
@@ -20,7 +20,7 @@ const PARAM = {
     '/search/imdb': 'query', '/search/wagroup': 'query', '/search/tggroup': 'query',
     '/search/android1': 'query', '/search/applemusic': 'q', '/search/cuaca': 'query', '/search/misc-ringtone': 'query',
     '/search/unsplash-v2': 'query',
-    '/tools/allstyles': 'text', '/tools/obfhigh': 'code', '/tools/obfmedium': 'code',
+    '/search/applemusic': 'q', '/tools/allstyles': 'text', '/tools/obfhigh': 'code', '/tools/obfmedium': 'code',
     '/tools/hostcheck': 'domain', '/imagecreator/carbon-v4': 'code', '/imagecreator/ttp': 'text', '/imagecreator/qr-v5': 'text',
     '/stalk/igstalkV2': 'user', '/stalk/tiktok': 'username', '/stalk/github': 'username'
 };
@@ -104,7 +104,7 @@ const API = {
         BIBLE: (q) => ai(`Answer from the Bible with book, chapter and verse references: ${q}`),
         REMOVEBG: M('/ai/imgtoimg', 'Remove the background completely and keep the main subject on a transparent or plain white background'),
         TRANSCRIBE: L('/tools/youtube-transcript'),
-        SHAZAM: NA('shazam'),
+        SHAZAM: L('/search/shazam'),
     },
 
     DOWNLOAD: {
@@ -261,7 +261,7 @@ const GIFTED = {
         TIKTOK_V2: L('/download/tiktokv3'),
         TIKTOK_V3: L('/download/tiktokv4'),
         TIKTOK_V4: L('/download/tiktokv5'),
-        TWITTER: L('/download/aio'),
+        TWITTER: L('/download/aiov4'),
     },
 
     EPHOTO: { URL: makerUrl },
@@ -271,7 +271,7 @@ const GIFTED = {
 
     ANIME: {
         NEKO: P.url('/random/cat'),
-        WAIFU: P.url('/random/anhmoe'),
+        WAIFU: P.url('/random/bluearchive'),
         KONACHAN: P.url('/random/bluearchive'),
         MEGUMIN: P.url('/random/bluearchive'),
         AWOO: P.url('/random/dog'),
@@ -289,7 +289,7 @@ const GIFTED = {
         HEARTHIS: T('/search/soundcloud-v2'),
         SHAZAM: NA('shazam'),
         CHORD: (q) => ai(`Give the guitar chords and lyrics layout for the song: ${q}. ${SKIP}`),
-        GOOGLE: T('/ai/chatbot', { search: 'true', web: 'true' }),
+        GOOGLE: T('/ai/ai-seek'),
         WIKIMEDIA: (t) => ai(`Give a short Wikipedia-style summary of: ${t}. ${SKIP}`),
         BIBLE: (v) => ai(`Quote this Bible verse (${v}) in full with its reference. ${SKIP}`),
         DEFINE: (t) => ai(`Define "${t}" briefly with an example. ${SKIP}`),
@@ -359,7 +359,7 @@ const GIFTED = {
         NOISE_REMOVER: NA('noiseremover'),
         OCR: NA('OCR'),
         QUOTE_GEN: (q, author) => P.url('/imagecreator/quote-v1', { quote: q, text: q, author, name: author }),
-        READ_QR: NA('readqr'),
+        READ_QR: L('/imagecreator/qr-read'),
         REMINI: M('/ai/imgtoimg', 'Restore and enhance this photo in HD, sharper face and details'),
         REMOVE_BG: M('/ai/imgtoimg', 'Remove the background completely, keep only the main subject'),
         REMOVE_BG_V2: M('/ai/imgtoimg', 'Cut out the main subject on a plain white background'),
