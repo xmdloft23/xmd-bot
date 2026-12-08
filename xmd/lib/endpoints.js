@@ -53,9 +53,7 @@ function makerFor(slug) {
 function makerUrl(slug, params) {
     const sp = new URLSearchParams(String(params || ''));
     const first = sp.get('text') || sp.get('text1') || sp.get('name') || '';
-    const o = { text: first, q: first, query: first, name: first, teks: first };
-    for (const [k, v] of sp.entries()) o[k] = v;
-    return P.url(makerFor(slug), o);
+    return P.url(makerFor(slug), { text: first });
 }
 
 // ── AI helpers: prompts for features that Prexzy exposes only as plain AI chat ──────────────
