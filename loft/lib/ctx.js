@@ -10,7 +10,6 @@ const format = require('./format');
 const helper = require('./helper');
 const list = require('./list');
 const db = require('./db');
-const { ButtonV2 } = require('./airich');
 
 const READY_AT = Date.now();
 
@@ -147,19 +146,20 @@ function makeCtx({ from, client, conText, cmd }) {
             if (typeof content === 'string') content = { text: content };
             const buttons = Array.isArray(content?.buttons) ? content.buttons : null;
             if (buttons && buttons.length) {
-                try {
-                    const bb = new ButtonV2(client)
-                        .setBody(content.text || content.caption || ' ')
-                        .setFooter(config.bot.name || 'LOFT-XMD');
-                    if (content.image) bb.setMedia({ image: content.image });
-                    for (const b of buttons) bb.addButton(String(b.text).slice(0, 25), String(b.id));
-                    return await bb.send(from, { quoted: mek });
-                } catch (e) {
-                    console.error('[LOFT] button send failed, falling back to plain:', e.message);
-                }
+                // Use Baileys' standard reply-button message, not ButtonV2/native-flow.
+                const { buttons: _drop, ...plain } = content;
+                const payload = {
+                    ...plain,
+                    footer: content.footer || config.bot.name || 'LOFT-XMD',
+                    buttons: buttons.slice(0, 3).map((b) => ({
+                        buttonId: String(b.id),
+                        buttonText: { displayText: String(b.text).slice(0, 20) },
+                        type: 1
+                    }))
+                };
+                return client.sendMessage(from, payload, { ...options, quoted: mek });
             }
-            const { buttons: _drop, ...plain } = content || {};
-            return client.sendMessage(from, plain, { ...options, quoted: mek });
+            return client.sendMessage(from, content || {}, { ...options, quoted: mek });
         },
         async replyReact(emoji) {
             return client.sendMessage(from, { react: { text: emoji, key: mek.key } });
