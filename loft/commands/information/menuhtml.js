@@ -95,11 +95,11 @@ async function readImageBuffer() {
     try {
         const urls = require('../../../config').BOT_URL;
         url = (Array.isArray(urls) ? urls : []).find((u) =>
-            typeof u === 'string' && /^https?:\\/\\/\\S+\\.(jpe?g|png|webp)(\\?|$)/i.test(u.trim())
+            typeof u === 'string' && /^https?:/i.test(u.trim()) && /\\.(jpe?g|png|webp)(\\?|$)/i.test(u.trim())
         );
     } catch (_) {}
     if (!url) url = global.config?.bot?.thumbnail;
-    if (!url || !/^https?:\\/\\//i.test(url)) return null;
+    if (!url || !/^https?:/i.test(url)) return null;
 
     const res = await axios.get(url.trim(), {
         responseType: 'arraybuffer',
