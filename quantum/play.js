@@ -174,7 +174,7 @@ async (from, client, conText) => {
           audio: audioBuffer,
           mimetype: 'audio/mpeg',
           ptt: false,
-          fileName: `${String(videoTitle).replace(/[^\\w.-]+/g, '_').slice(0, 80) || 'song'}.mp3`,
+          fileName: `${String(videoTitle).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'song'}.mp3`,
           contextInfo
         }, { quoted: mek });
         return;
