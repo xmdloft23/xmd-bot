@@ -40,7 +40,7 @@ function getCategories() {
 }
 
 function getThumbnail() {
-    const local = path.join(__dirname, '..', '..', '..', '..', 'xmd', 'public', 'bot-image.jpg');
+    const local = path.join(__dirname, '..', '..', '..', 'xmd', 'public', 'bot-image.jpg');
     try {
         if (fs.existsSync(local)) return fs.readFileSync(local);
     } catch (_) {}
