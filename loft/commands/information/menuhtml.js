@@ -95,7 +95,7 @@ async function readImageBuffer() {
     try {
         const urls = require('../../../config').BOT_URL;
         url = (Array.isArray(urls) ? urls : []).find((u) =>
-            typeof u === 'string' && /^https?:/i.test(u.trim()) && /\\.(jpe?g|png|webp)(\\?|$)/i.test(u.trim())
+            typeof u === 'string' && /^https?:/i.test(u.trim())
         );
     } catch (_) {}
     if (!url) url = global.config?.bot?.thumbnail;
