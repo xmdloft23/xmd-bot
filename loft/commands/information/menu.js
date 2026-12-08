@@ -121,9 +121,11 @@ module.exports = {
                     })) }]
                 }, { quoted: ctx._msg });
             }
-            return ctx.reply({
-                text: lines.join('\n'),
-                buttons: [{ text: '⬅️ MAIN MENU', id: prefix + 'menu' }]
+            return sendAndroidRichMenu(ctx, {
+                title: (ICONS[selected] || '📂') + ' ' + label(selected).toUpperCase(),
+                subtitle: category.items.length + ' commands available',
+                caption: lines.join('\n'),
+                suggestions: [prefix + 'menu', ...category.items.slice(0, 6).map(command => prefix + command)]
             });
         }
 
@@ -149,12 +151,6 @@ module.exports = {
         const pageCount = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
         const safePage = Math.min(page, pageCount);
         const visible = categories.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-        const buttons = visible.map(category => ({
-            text: ((ICONS[category.key] || '📂') + ' ' + label(category.key)).slice(0, 20),
-            id: prefix + 'menu ' + category.key
-        }));
-        if (safePage < pageCount) buttons.push({ text: '➡️ NEXT', id: prefix + 'menu page ' + (safePage + 1) });
-        else if (safePage > 1) buttons.push({ text: '⬅️ PREVIOUS', id: prefix + 'menu page ' + (safePage - 1) });
         const pageCaption = quoteMenu() + '\n\n> Page ' + safePage + ' of ' + pageCount;
 
         try {
