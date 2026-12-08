@@ -6,9 +6,27 @@ const P = require('./prexzy');
 const { unsupported: NA } = P;
 
 const enc = encodeURIComponent;
-const T = (path, extra) => (q) => P.text(path, q, extra);      // text / query endpoint
-const L = (path, extra) => (u) => P.link(path, u, extra);      // url endpoint
-const M = (path, prompt, extra) => (u) => P.media(path, u, prompt, extra);
+// Use the parameter names documented by Prexzy instead of guessing/sending every alias.
+const PARAM = {
+    '/ai/gemini': 'prompt', '/ai/ch': 'prompt', '/ai/chatbot': 'prompt',
+    '/ai/askgpt5': 'prompt', '/ai/aiw3': 'prompt', '/ai/olabiba': 'prompt',
+    '/ai/mistral-large-4-1t-a52b': 'prompt', '/ai/qwen3-8-27b': 'prompt',
+    '/ai/deepseek-v4-flash': 'prompt', '/ai/chatpro': 'prompt', '/ai/ai-seek': 'prompt',
+    '/ai/genimage': 'prompt',
+    '/search/youtube-v4': 'query', '/search/youtube': 'query',
+    '/search/pinterest-v1': 'query', '/search/pinterest': 'query',
+    '/search/soundcloud-v2': 'query', '/search/soundcloud': 'query',
+    '/search/lyrics-v5': 'query', '/search/lyrics-v3': 'query',
+    '/search/imdb': 'query', '/search/wagroup': 'query', '/search/tggroup': 'query',
+    '/search/android1': 'query', '/search/cuaca': 'query', '/search/misc-ringtone': 'query',
+    '/search/unsplash-v2': 'query',
+    '/tools/allstyles': 'text', '/tools/obfhigh': 'code', '/tools/obfmedium': 'code',
+    '/tools/hostcheck': 'domain', '/imagecreator/ttp': 'text', '/imagecreator/qr-v5': 'text',
+    '/stalk/igstalkV2': 'user', '/stalk/tiktok': 'username', '/stalk/github': 'username'
+};
+const T = (path, extra = {}) => (q) => P.url(path, { [PARAM[path] || 'query']: q, ...extra });
+const L = (path, extra = {}) => (u) => P.url(path, { url: u, ...extra });
+const M = (path, prompt, extra = {}) => (u) => P.url(path, { url: u, prompt, ...extra });
 
 // ── text-maker slug mapping (ephoto / textpro / photofunia names -> Prexzy text makers) ─────
 const MAKERS = [
@@ -76,7 +94,7 @@ const API = {
         TEXT2SPEECH: tts,
         FLUX: T('/ai/genimage'),
         TEXT2VIDEO: T('/imagecreator/mp4'),
-        GEMINI_VISION: (imageUrl, q) => P.text('/ai/gemini', `Analyze this image URL: ${imageUrl}. ${q || 'Describe this image'}`),
+        GEMINI_VISION: NA('image understanding'),
     },
 
     AI_TOOLS: {
@@ -155,11 +173,11 @@ const API = {
     TOOLS: {
         ENCRYPT: T('/tools/obfhigh', { code: 'x' }),
         ENCRYPT2: T('/tools/obfmedium'),
-        LOCATION: T('/tools/myip'),
+        LOCATION: NA('IP geolocation lookup'),
     },
 
     EFFECTS: {
-        UGUU_UPLOAD: null,
+        UGUU_UPLOAD: NA('file upload'),
         APPLY: (effect, imageUrl) => P.media('/ai/genigpt', imageUrl,
             `Apply a "${effect}" photo effect / scene to this picture while keeping the person recognisable`),
     },
@@ -224,9 +242,9 @@ const GIFTED = {
 
     AI: {
         GIFTED: T('/ai/gemini'),
-        GPT4O: T('/ai/mistral'),
+        GPT4O: T('/ai/mistral-large-4-1t-a52b'),
         LETMEGPT: T('/ai/askgpt5'),
-        POLLINATIONS: T('/ai/qwen'),
+        POLLINATIONS: T('/ai/qwen3-8-27b'),
         TRANSCRIPT: L('/tools/youtube-transcript'),
     },
 
@@ -264,11 +282,11 @@ const GIFTED = {
 
     SEARCH: {
         LYRICS: T('/search/lyrics'),
-        LYRICS_V2: T('/search/lyrics'),
-        SPOTIFY_LYRICS: T('/search/lyrics'),
-        SPOTIFY_PLAYLIST: T('/search/applemusic'),
+        LYRICS_V2: T('/search/lyrics-v3'),
+        SPOTIFY_LYRICS: T('/search/lyrics-v5'),
+        SPOTIFY_PLAYLIST: T('/search/song-v2'),
         SOUNDCLOUD: T('/search/soundcloud-v2'),
-        HEARTHIS: T('/search/soundcloud'),
+        HEARTHIS: T('/search/soundcloud-v2'),
         SHAZAM: NA('shazam'),
         CHORD: (q) => ai(`Give the guitar chords and lyrics layout for the song: ${q}. ${SKIP}`),
         GOOGLE: T('/ai/chatbot', { search: 'true', web: 'true' }),
@@ -306,7 +324,7 @@ const GIFTED = {
     },
 
     STALK: {
-        GITHUB: T('/search/users'),
+        GITHUB: (q) => P.url('/stalk/github', { username: q }),
         INSTAGRAM: T('/stalk/igstalkV2'),
         IP: T('/tools/geoip'),
         NPM: NA('npmstalk'),
@@ -316,8 +334,8 @@ const GIFTED = {
     },
 
     TEMPGEN: {
-        EMAIL_GEN: () => P.url('/tools/tempmail-inbox'),
-        EMAIL_INBOX: (email) => P.url('/tools/tempmail-inbox', { email, mail: email, address: email, q: email }),
+        EMAIL_GEN: NA('temporary email generation'),
+        EMAIL_INBOX: (email) => P.url('/tools/tempmail-inbox', { email }),
         SMS_GEN: NA('smsgen'),
         SMS_INBOX: NA('smsinbox'),
     },
@@ -325,7 +343,7 @@ const GIFTED = {
     TOOLS: {
         CANVAS_CARD: (title, type, text) => P.url('/imagecreator/image', { title, type, text }),
         CARBON: T('/imagecreator/carbon-v4'),
-        CREATE_QR: (q) => P.text('/imagecreator/qr-v5', q),
+        CREATE_QR: (q) => P.url('/imagecreator/qr-v5', { text: q }),
         DBASE64: (q) => ({ local: 'dbase64', q }),
         EBASE64: (q) => ({ local: 'ebase64', q }),
         DBINARY: (q) => ({ local: 'dbinary', q }),
@@ -340,7 +358,7 @@ const GIFTED = {
         MAGIC_ERASER: M('/ai/imgtoimg', 'Remove the unwanted object from this image and fill the area naturally'),
         NOISE_REMOVER: NA('noiseremover'),
         OCR: M('/ai/imgtoimg', 'Extract all text visible in this image. Return only the text.'),
-        QUOTE_GEN: (q, author) => P.url('/imagecreator/quote-v1', { text: q, quote: q, author, name: author }),
+        QUOTE_GEN: (q, author) => P.url('/imagecreator/quote-v1', { quote: q, text: q, author, name: author }),
         READ_QR: NA('readqr'),
         REMINI: M('/ai/imgtoimg', 'Restore and enhance this photo in HD, sharper face and details'),
         REMOVE_BG: M('/ai/imgtoimg', 'Remove the background completely, keep only the main subject'),
