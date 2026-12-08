@@ -174,7 +174,7 @@ const API = {
 
     EFFECTS: {
         UGUU_UPLOAD: NA('file upload'),
-        APPLY: (effect, imageUrl) => P.media('/ai/genigpt', imageUrl,
+        APPLY: (effect, imageUrl) => P.media('/ai/imgtoimg', imageUrl,
             `Apply a "${effect}" photo effect / scene to this picture while keeping the person recognisable`),
     },
 
