@@ -30,28 +30,24 @@ const M = (path, prompt, extra = {}) => (u) => P.url(path, { url: u, prompt, ...
 
 // ── text-maker slug mapping (ephoto / textpro / photofunia names -> Prexzy text makers) ─────
 const MAKERS = [
-    '/style1917', '/gradienttext', '/freecreate', '/advancedglow', '/flag3dtext', '/logomaker', '/blackpinklogo',
-    '/blackpinkstyle', '/cartoonstyle', '/effectclouds', '/deletingtext', '/makingneon', '/galaxystyle',
-    '/galaxywallpaper', '/glitchtext', '/glowingtext', '/lighteffects', '/luxurygold', '/neonglitch', '/flagtext',
-    '/papercutstyle', '/pixelglitch', '/royaltext', '/sandsummer', '/summerbeach', '/typographytext',
-    '/underwatertext', '/watercolortext', '/writetext',
+    '/imagecreator/neon-text', '/imagecreator/glow-text', '/imagecreator/textcraft',
+    '/imagecreator/brand-logo', '/imagecreator/textgiraffe', '/imagecreator/ttp',
+    '/imagecreator/brat-v2', '/imagecreator/image'
 ];
 const SLUG_MAP = [
-    [/blackpinksignature|blackpinklogo|bornpink/i, '/blackpinklogo'], [/blackpink/i, '/blackpinkstyle'],
-    [/advancedglow|lightgalaxy/i, '/advancedglow'], [/pixel/i, '/pixelglitch'], [/neonglitch/i, '/neonglitch'],
-    [/glitch/i, '/glitchtext'], [/summerbeach/i, '/summerbeach'], [/sand/i, '/sandsummer'],
-    [/luxury|gold|metalgold|rosegold/i, '/luxurygold'], [/galaxywrite|galaxystyle|wolfgalaxy|metalgalaxy/i, '/galaxystyle'],
-    [/neongalaxy|galaxyneon|makingneon/i, '/makingneon'], [/galaxywall/i, '/galaxywallpaper'],
-    [/greenneon|lighteffect/i, '/lighteffects'], [/hologram/i, '/freecreate'], [/gradient/i, '/gradienttext'],
-    [/typography/i, '/typographytext'], [/underwater|water|dropwater/i, '/underwatertext'], [/watercolor/i, '/watercolortext'],
-    [/cloud/i, '/effectclouds'], [/delet|eraser/i, '/deletingtext'], [/1917/i, '/style1917'], [/cartoon|graffiti/i, '/cartoonstyle'],
-    [/papercut|paper/i, '/papercutstyle'], [/royal/i, '/royaltext'], [/flag|usa|america|captain/i, '/flag3dtext'],
-    [/glow/i, '/glowingtext'], [/mascot|logo|bear|lion|wolf|team|letter/i, '/logomaker'], [/glass|write/i, '/writetext'],
+    [/minecraft|pixel/i, '/imagecreator/textcraft'],
+    [/neon|glow|galaxy|glitch|light/i, '/imagecreator/neon-text'],
+    [/logo|mascot|team|brand/i, '/imagecreator/brand-logo'],
+    [/giraffe|wordart/i, '/imagecreator/textgiraffe'],
+    [/brat|pink/i, '/imagecreator/brat-v2'],
+    [/ttp|sticker/i, '/imagecreator/ttp'],
+    [/quote/i, '/imagecreator/quote-v1'],
+    [/meme/i, '/imagecreator/memeText'],
+    [/code|carbon/i, '/imagecreator/carbon-v4']
 ];
-const hash = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 function makerFor(slug) {
-    const hit = SLUG_MAP.find(([re]) => re.test(slug));
-    return hit ? hit[1] : MAKERS[hash(slug) % MAKERS.length];
+    const hit = SLUG_MAP.find(([re]) => re.test(String(slug)));
+    return hit ? hit[1] : MAKERS[0];
 }
 // `params` arrives as a query string like "text=abc" or "text1=a&text2=b"
 function makerUrl(slug, params) {
