@@ -18,10 +18,10 @@ const PARAM = {
     '/search/soundcloud-v2': 'query', '/search/soundcloud': 'query',
     '/search/lyrics-v5': 'query', '/search/lyrics-v3': 'query',
     '/search/imdb': 'query', '/search/wagroup': 'query', '/search/tggroup': 'query',
-    '/search/android1': 'query', '/search/cuaca': 'query', '/search/misc-ringtone': 'query',
+    '/search/android1': 'query', '/search/applemusic': 'q', '/search/cuaca': 'query', '/search/misc-ringtone': 'query',
     '/search/unsplash-v2': 'query',
     '/tools/allstyles': 'text', '/tools/obfhigh': 'code', '/tools/obfmedium': 'code',
-    '/tools/hostcheck': 'domain', '/imagecreator/ttp': 'text', '/imagecreator/qr-v5': 'text',
+    '/tools/hostcheck': 'domain', '/imagecreator/carbon-v4': 'code', '/imagecreator/ttp': 'text', '/imagecreator/qr-v5': 'text',
     '/stalk/igstalkV2': 'user', '/stalk/tiktok': 'username', '/stalk/github': 'username'
 };
 const T = (path, extra = {}) => (q) => P.url(path, { [PARAM[path] || 'query']: q, ...extra });
@@ -102,7 +102,7 @@ const API = {
         MUSLIM: (q) => ai(`You are a knowledgeable, respectful Islamic assistant. Answer using the Quran and authentic hadith where possible: ${q}`),
         WORMGPT: T('/ai/chatbot'),
         BIBLE: (q) => ai(`Answer from the Bible with book, chapter and verse references: ${q}`),
-        REMOVEBG: M('/ai/genigpt', 'Remove the background completely and keep the main subject on a transparent or plain white background'),
+        REMOVEBG: M('/ai/imgtoimg', 'Remove the background completely and keep the main subject on a transparent or plain white background'),
         TRANSCRIBE: L('/tools/youtube-transcript'),
         SHAZAM: NA('shazam'),
     },
@@ -112,7 +112,7 @@ const API = {
         BK9_FACEBOOK: L('/download/facebookv2'),
         INSTADL: L('/download/igv2'),
         BK9_INSTAGRAM: L('/download/igv2'),
-        BK9_INSTAGRAM2: L('/download/igv3'),
+        BK9_INSTAGRAM2: L('/download/igstory'),
         MFIRE: L('/download/mediafire'),
         BK9_MEDIAFIRE: L('/download/mediafire'),
         PINDL2: L('/download/pinterestV2'),
@@ -140,7 +140,7 @@ const API = {
     },
 
     SEARCH: {
-        GOOGLE: T('/ai/chatbot', { search: 'true', web: 'true' }),
+        GOOGLE: T('/ai/ai-seek'),
         SOUNDCLOUD: T('/search/soundcloud-v2'),
         APTOIDE: T('/search/android1'),
         TELESTICKER: NA('telesticker'),
@@ -160,7 +160,7 @@ const API = {
     STALKER: {
         INSTAGRAM: T('/stalk/igstalkV2'),
         YOUTUBE: NA('YouTube stalker'),
-        FF: T('/stalk/ffstalk'),
+        FF: NA('Free Fire stalker'),
         GITHUB_REPO: NA('GitHub repository search'),
         PINTEREST: T('/search/pinterest'),
         NPM: NA('npmstalk'),
@@ -171,7 +171,7 @@ const API = {
     },
 
     TOOLS: {
-        ENCRYPT: T('/tools/obfhigh', { code: 'x' }),
+        ENCRYPT: T('/tools/obfhigh'),
         ENCRYPT2: T('/tools/obfmedium'),
         LOCATION: NA('IP geolocation lookup'),
     },
@@ -183,7 +183,7 @@ const API = {
     },
 
     FUN: {
-        INSPIROBOT: P.url('/random/anhsfw'),
+        INSPIROBOT: P.text('/ai/gemini', 'Give one short inspirational quote.'),
         MEME: P.url('/imagecreator/meme'),
         QUOTE: ai(`Give one short inspirational quote with its author. ${SKIP}`),
         QUOTE_AUDIO: P.text('/tts/tts-en', 'The only way to do great work is to love what you do.'),
@@ -207,7 +207,7 @@ const API = {
     MOVIE: {
         SEARCH: T('/anime/tmdb', { type: 'search' }),
         MOVI_SEARCH: T('/anime/tmdb', { type: 'search' }),
-        TRAILER: (u) => P.text('/detail', u, { id: u }),
+        TRAILER: (u) => P.url('/detail', { id: u }),
         STREAM: (id) => `${P.BASE}/detail?id=${enc(id)}`,
         LATEST: P.url('/home'),
         TRENDING: P.url('/anime/tmdb', { type: 'trending' }),
@@ -220,7 +220,7 @@ const API = {
     SPORTS: {
         LIVESCORE: P.url('/sports/goallivescore'),
         NEWS: P.url('/sports/goallivescore'),
-        GAME_EVENTS: T('/sports/football'),
+        GAME_EVENTS: (q) => P.url('/sports/football', { detail: q }),
         TEAM_SEARCH: NA('teamsearch'),
         PLAYER_SEARCH: NA('playersearch'),
         VENUE_SEARCH: NA('venuesearch'),
@@ -266,7 +266,7 @@ const GIFTED = {
 
     EPHOTO: { URL: makerUrl },
     TEXTPRO: { URL: makerUrl },
-    PHOTOFUNIA: { URL: (slug, params) => P.media('/ai/genigpt', new URLSearchParams(String(params || '')).get('image') || '', `Apply the "${slug}" photo effect`) },
+    PHOTOFUNIA: { URL: (slug, params) => P.media('/ai/imgtoimg', new URLSearchParams(String(params || '')).get('image') || '', `Apply the "${slug}" photo effect`) },
     FUN: (endpoint) => P.text('/ai/gemini', `Give me one random "${endpoint}" (short). ${SKIP}`),
 
     ANIME: {
@@ -326,9 +326,9 @@ const GIFTED = {
     STALK: {
         GITHUB: (q) => P.url('/stalk/github', { username: q }),
         INSTAGRAM: T('/stalk/igstalkV2'),
-        IP: T('/tools/geoip'),
+        IP: NA('IP geolocation lookup'),
         NPM: NA('npmstalk'),
-        TIKTOK: NA('tiktokstalk'),
+        TIKTOK: T('/stalk/tiktok'),
         TWITTER: NA('twitterstalk'),
         WACHANNEL: NA('wachannelstalk'),
     },
@@ -357,7 +357,7 @@ const GIFTED = {
         IMG_UPSCALER: M('/ai/imgtoimg', 'Upscale this image to high resolution, keep content identical'),
         MAGIC_ERASER: M('/ai/imgtoimg', 'Remove the unwanted object from this image and fill the area naturally'),
         NOISE_REMOVER: NA('noiseremover'),
-        OCR: M('/ai/imgtoimg', 'Extract all text visible in this image. Return only the text.'),
+        OCR: NA('OCR'),
         QUOTE_GEN: (q, author) => P.url('/imagecreator/quote-v1', { quote: q, text: q, author, name: author }),
         READ_QR: NA('readqr'),
         REMINI: M('/ai/imgtoimg', 'Restore and enhance this photo in HD, sharper face and details'),
@@ -377,7 +377,7 @@ const GIFTED = {
 
 const SEARCH_EXT = {
     BIBLE: (ref) => ai(`Quote this Bible verse (${ref}) in full with its reference. ${SKIP}`),
-    BRAVE: T('/ai/chatbot', { search: 'true', web: 'true' }),
+    BRAVE: T('/ai/ai-seek'),
     IMAGES: T('/search/pinterest'),
     LYRICS2: T('/search/lyrics'),
     WAGROUP: T('/search/wagroup'),
@@ -389,7 +389,7 @@ const FANCYTEXT = {
     STYLES: T('/tools/allstyles'),
     APPLY: (text, index) => P.text('/tools/allstyles', text, { index }),
 };
-const LOGO = { EPHOTO: (imageUrl, name) => P.media('/ai/genigpt', imageUrl, `Apply the "${name}" video-logo style as a still image`) };
+const LOGO = { EPHOTO: (imageUrl, name) => P.media('/ai/imgtoimg', imageUrl, `Apply the "${name}" video-logo style as a still image`) };
 
 module.exports = {
     API, GIFTED, SEARCH_EXT, FETCH, FANCYTEXT, LOGO,
