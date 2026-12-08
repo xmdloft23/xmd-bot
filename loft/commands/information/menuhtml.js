@@ -263,7 +263,7 @@ async function sendSheet(ctx, html, intro) {
 // ------------------------------------------------------------------ command
 module.exports = {
     name: 'menuhtml',
-    aliases: ['menu', 'fullmenu', 'appmenu'],
+    aliases: ['fullmenu', 'appmenu'],
     category: 'information',
     permissions: {
         coin: 0
