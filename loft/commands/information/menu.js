@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const config = require('../../lib/config');
-const { commands } = require('../../../../xmd/commandHandler');
+const { commands } = require('../../../xmd/commandHandler');
 
 const ICONS = {
     ai: '🤖', game: '🎮', general: '⚙️', owner: '👑', group: '👥', fun: '😂',
