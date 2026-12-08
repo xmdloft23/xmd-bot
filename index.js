@@ -2502,7 +2502,7 @@ async function startLoft() {
                 if (direct) return direct;
                 const params = m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
                 if (params) {
-                    try { const j = JSON.parse(params); return j.id || j.selectedId || j.selected_id || ''; } catch { return ''; }
+                    try { const j = JSON.parse(params); return j.id || j.selectedId || j.selected_id || j.selectedRowId || j.selected_row_id || j.rowId || j.row_id || ''; } catch { return ''; }
                 }
                 return '';
             })();
