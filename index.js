@@ -1021,6 +1021,7 @@ async function startLoft() {
 
         const { version, isLatest } = await fetchLatestBaileysVersion();
         const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+        if (!state.creds.registered && !process.env.DEVICE_MODE) await askDeviceMode();
 
         if (store) {
             store.destroy();
