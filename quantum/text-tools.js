@@ -126,7 +126,7 @@ async (from, client, conText) => {
   if (q) {
     text = q.trim();
     // Optional voice prefix: .tts sam Hello, or .tts adult-female--1-american-english-truvoice Hello
-    const match = text.match(/^([a-z0-9]+(?:-[a-z0-9]+)*)\\s+([\\s\\S]+)$/i);
+    const match = text.match(/^(\S+)\s+([\s\S]+)$/i);
     const validVoices = new Set([
       'adult-female--1-american-english-truvoice', 'adult-female--2-american-english-truvoice',
       'adult-male--1-american-english-truvoice', 'adult-male--2-american-english-truvoice',
