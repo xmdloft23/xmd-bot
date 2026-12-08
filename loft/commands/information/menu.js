@@ -70,7 +70,12 @@ module.exports = {
         const prefix = ctx.used?.prefix || '.';
         const iphoneMode = String(process.env.DEVICE_MODE || 'Android').toLowerCase() === 'iphone';
         const categories = getCategories();
-        const selected = String(ctx.args?.[0] || '').trim().toLowerCase();
+        let selected = String(ctx.args?.[0] || '').trim().toLowerCase();
+        const pageArg = Number.parseInt(ctx.args?.[1] || '1', 10);
+        const page = Number.isFinite(pageArg) && pageArg > 0 ? pageArg : 1;
+        const PAGE_SIZE = 2; // leave the third standard WhatsApp reply button for navigation
+
+        if (selected === 'page') selected = '';
 
         if (selected) {
             const category = categories.find(item => item.key === selected);
@@ -126,13 +131,19 @@ module.exports = {
             }, { quoted: ctx._msg });
         }
 
-        const buttons = categories.map(category => ({
-            text: ((ICONS[category.key] || '📂') + ' ' + label(category.key)).slice(0, 25),
+        const pageCount = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+        const safePage = Math.min(page, pageCount);
+        const visible = categories.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+        const buttons = visible.map(category => ({
+            text: ((ICONS[category.key] || '📂') + ' ' + label(category.key)).slice(0, 20),
             id: prefix + 'menu ' + category.key
         }));
+        if (safePage < pageCount) buttons.push({ text: '➡️ NEXT', id: prefix + 'menu page ' + (safePage + 1) });
+        else if (safePage > 1) buttons.push({ text: '⬅️ PREVIOUS', id: prefix + 'menu page ' + (safePage - 1) });
+        const pageCaption = quoteMenu() + '\n\n> Page ' + safePage + ' of ' + pageCount;
         const image = getThumbnail();
         const payload = {
-            text: quoteMenu(),
+            text: pageCaption,
             footer: '⚡ LOFT XMD • Select a category',
             buttons
         };
@@ -142,7 +153,7 @@ module.exports = {
             return await ctx.reply(payload);
         } catch (error) {
             console.error('[MENU] Interactive menu failed:', error?.stack || error);
-            return ctx.reply(quoteMenu() + '\n\n' + categories.map(category =>
+            return ctx.reply(pageCaption + '\n\n' + visible.map(category =>
                 '> ' + prefix + 'menu ' + category.key + ' — ' + label(category.key)
             ).join('\n'));
         }
