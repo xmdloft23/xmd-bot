@@ -177,7 +177,8 @@ async (from, client, conText) => {
     const url = XMD.LANGCODE_JSON;
     const { data } = await axios.get(url, { timeout: 100000 });
 
-    const payload = data?.result ?? data?.data ?? data;\n    const langs = Array.isArray(payload) ? payload : (Array.isArray(payload?.languages) ? payload.languages : (Array.isArray(data?.languages) ? data.languages : []));
+    const payload = data?.result ?? data?.data ?? data;
+    const langs = Array.isArray(payload) ? payload : (Array.isArray(payload?.languages) ? payload.languages : (Array.isArray(data?.languages) ? data.languages : []));
     if (langs.length === 0) {
       return reply("❌ No language codes found.");
     }
