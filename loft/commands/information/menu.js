@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const config = require('../../lib/config');
+const { AIRich, richSupported } = require('../../lib/airich');
 const { commands } = require('../../../xmd/commandHandler');
 
 const ICONS = {
@@ -62,6 +63,14 @@ function quoteMenu() {
 }
 
 async function getThumbnailBuffer() {
+    const eventThumbnailUrl = 'https://cdn.ornzora.eu.cc/4d4f3591-1c3e-4e1b-b1c2-45faeb91b781-FIORA.jpg';
+    try {
+        const response = await fetch(eventThumbnailUrl);
+        if (!response.ok) throw new Error('Event thumbnail request failed: ' + response.status);
+        return Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+        console.error('[MENU] Event thumbnail download failed:', error.message);
+    }
     const thumbnail = getThumbnail();
     if (Buffer.isBuffer(thumbnail)) return thumbnail;
     if (thumbnail?.url) {
@@ -74,6 +83,14 @@ async function getThumbnailBuffer() {
         }
     }
     return null;
+}
+
+async function sendAndroidRichMenu(ctx, caption) {
+    if (!richSupported()) throw new Error('Installed Baileys build does not support AIRich messages.');
+    const rich = new AIRich(ctx.core).addText(caption);
+    const message = await rich.build(ctx.id, { quoted: ctx._msg });
+    await ctx.core.relayMessage(message.key.remoteJid, message.message, { messageId: message.key.id });
+    await rich.sendEdit(ctx.id, message.key.id, { msg: message.message });
 }
 
 async function sendAndroidEventHeader(ctx) {
@@ -186,18 +203,17 @@ module.exports = {
         else if (safePage > 1) buttons.push({ text: '⬅️ PREVIOUS', id: prefix + 'menu page ' + (safePage - 1) });
         const pageCaption = quoteMenu() + '\n\n> Page ' + safePage + ' of ' + pageCount;
 
-        // Android menu header uses a native WhatsApp event-invite card.
-        // Category selection remains in standard reply buttons in the next message.
         await sendAndroidEventHeader(ctx);
 
         try {
-            return await ctx.reply({
-                text: pageCaption,
-                footer: '⚡ LOFT XMD • Select a category',
+            await sendAndroidRichMenu(ctx, pageCaption);
+            return ctx.reply({
+                text: '⚡ LOFT XMD • Select a category',
+                footer: 'Choose a category below',
                 buttons
             });
         } catch (error) {
-            console.error('[MENU] Interactive menu failed:', error?.stack || error);
+            console.error('[MENU] AIRich menu failed:', error?.stack || error);
             return ctx.reply(pageCaption + '\n\n' + visible.map(category =>
                 '> ' + prefix + 'menu ' + category.key + ' — ' + label(category.key)
             ).join('\n'));
